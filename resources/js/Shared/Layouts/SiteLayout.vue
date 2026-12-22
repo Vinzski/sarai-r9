@@ -92,7 +92,7 @@ export default {
 
     <footer class="site-footer">
         <div class="container-xl">
-            <div class="row g-5">
+            <div class="row gx-4 gy-5">
                 <div class="col-lg-5">
                     <p class="footer-title">SARAI Region IX</p>
                     <p class="footer-text">

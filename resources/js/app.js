@@ -3,7 +3,7 @@ import '../css/app.css';
 import '@fontsource-variable/public-sans';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 
-import { createBootstrap, Components } from 'bootstrap-vue-next';
+import { createBootstrap, BCollapse, BNavbar } from 'bootstrap-vue-next';
 import { createInertiaApp, Link, Head } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
@@ -25,7 +25,10 @@ createInertiaApp({
             .use(plugin).use(createBootstrap()).use(ZiggyVue)
             .component('Link', Link).component('Head', Head);
 
-        Object.entries(Components).forEach(([name, component]) => app.component(name, component));
+        // Only the BootstrapVueNext components the site uses are registered:
+        // registering all of them (as RPMOne does) adds ~600 kB to a public
+        // page's first load. Add one here when a page starts to use it.
+        Object.entries({ BCollapse, BNavbar }).forEach(([name, component]) => app.component(name, component));
 
         return app.mount(el);
     },
