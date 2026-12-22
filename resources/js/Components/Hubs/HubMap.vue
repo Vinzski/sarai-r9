@@ -1,0 +1,590 @@
+<script>
+import { directionsUrl, hubStatus } from '@/Shared/hubs.js';
+
+// Map views, as [[south, west], [north, east]].
+const PHILIPPINES = [[4.5, 116.9], [21.1, 126.7]];
+// Zamboanga Peninsula: the three Zamboanga provinces, Zamboanga City and Isabela City.
+const REGION_IX = [[6.65, 121.85], [8.75, 123.85]];
+
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+// How close a hub is shown when picked from a list.
+const HUB_ZOOM = 16;
+
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
+export default {
+    props: {
+        // The hubs to pin: a search may pass fewer than all of them.
+        hubs: { type: Array, required: true },
+        selectedId: { type: String, default: null },
+        // On the landing page the map must not trap the page's scrolling: the
+        // scroll wheel zooms only after a click, and on touch screens one finger
+        // scrolls the page while two fingers move the map.
+        gestureLock: { type: Boolean, default: false },
+    },
+
+    emits: ['select'],
+
+    data() {
+        return {
+            state: 'idle',          // idle → loading → ready | error
+            wheelLocked: this.gestureLock,
+            hint: '',
+        };
+    },
+
+    created() {
+        // Leaflet objects are kept OFF data() on purpose: Vue would wrap them in
+        // reactive proxies, which break Leaflet's internals. These plain instance
+        // properties are not reactive.
+        this.L = null;
+        this.leafletMap = null;
+        this.markerLayer = null;
+        this.markers = new Map();   // hub id → L.Marker
+        this.observers = [];
+        this.timers = {};
+        this.flown = false;         // the opening flight to Region IX has run (or was skipped)
+        this.inView = false;
+        this.unmounted = false;
+        this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.touchLocked = this.gestureLock && window.matchMedia('(pointer: coarse)').matches;
+    },
+
+    mounted() {
+        // Fetch Leaflet only when the map comes near the screen.
+        const loader = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                loader.disconnect();
+                this.load();
+            }
+        }, { rootMargin: '400px 0px' });
+
+        // Fly from the whole country to Region IX once the map is mostly on screen.
+        const viewer = new IntersectionObserver((entries) => {
+            this.inView = entries[entries.length - 1].isIntersecting;
+            if (this.inView) this.flyIn();
+        }, { threshold: 0.5 });
+
+        let frame = 0;
+        const resizer = new ResizeObserver(() => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => this.leafletMap?.invalidateSize({ debounceMoveend: true }));
+        });
+
+        loader.observe(this.$el);
+        viewer.observe(this.$el);
+        resizer.observe(this.$refs.canvas);
+        this.observers.push(loader, viewer, resizer);
+    },
+
+    beforeUnmount() {
+        this.unmounted = true;
+        this.observers.forEach((observer) => observer.disconnect());
+        Object.values(this.timers).forEach(clearTimeout);
+        if (this.leafletMap) this.leafletMap.remove();
+        this.leafletMap = null;
+        this.markerLayer = null;
+        this.markers.clear();
+    },
+
+    watch: {
+        hubs() {
+            this.syncMarkers();
+        },
+        selectedId(id) {
+            if (id) this.showHub(id);
+            else this.leafletMap?.closePopup();
+        },
+    },
+
+    methods: {
+        async load() {
+            if (this.state !== 'idle') return;
+            this.state = 'loading';
+            try {
+                const { default: L } = await import('@/Shared/leaflet.js');
+                if (this.unmounted) return;
+                this.L = L;
+                this.createMap();
+                this.state = 'ready';
+            } catch (error) {
+                this.state = 'error';
+                console.error('The hub map could not load.', error);
+            }
+        },
+
+        createMap() {
+            const L = this.L;
+            const canvas = this.$refs.canvas;
+            const animate = !this.reduceMotion;
+
+            const map = L.map(canvas, {
+                zoomControl: false,
+                zoomSnap: 0.5,
+                minZoom: 4,
+                maxZoom: 18,
+                maxBounds: [[-2, 108], [27, 136]],
+                maxBoundsViscosity: 0.7,
+                scrollWheelZoom: !this.gestureLock,
+                dragging: !this.touchLocked,
+                zoomAnimation: animate,
+                fadeAnimation: animate,
+                markerZoomAnimation: animate,
+            });
+            this.leafletMap = map;
+
+            L.control.zoom({ position: 'topright' }).addTo(map);
+            L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+            map.fitBounds(PHILIPPINES, { animate: false });
+
+            this.markerLayer = L.layerGroup().addTo(map);
+            this.syncMarkers();
+
+            // Anything the visitor does first cancels the opening flight.
+            ['pointerdown', 'keydown'].forEach((type) => canvas.addEventListener(type, this.skipFlight));
+            if (this.gestureLock) {
+                canvas.addEventListener('wheel', this.onWheel, { passive: true });
+                canvas.addEventListener('click', this.unlockWheel);
+            }
+            if (this.touchLocked) {
+                canvas.addEventListener('touchmove', this.onTouchMove, { passive: true });
+            }
+
+            if (this.inView) this.flyIn();
+            if (this.selectedId) this.showHub(this.selectedId);
+        },
+
+        // -- Markers ---------------------------------------------------------
+        syncMarkers() {
+            if (!this.leafletMap) return;
+            const wanted = new Set(this.hubs.map((hub) => hub.id));
+
+            for (const [id, marker] of this.markers) {
+                if (!wanted.has(id)) {
+                    this.markerLayer.removeLayer(marker);
+                    this.markers.delete(id);
+                }
+            }
+            for (const hub of this.hubs) {
+                if (!this.markers.has(hub.id)) this.markers.set(hub.id, this.createMarker(hub));
+            }
+        },
+
+        createMarker(hub) {
+            const L = this.L;
+            const status = hubStatus(hub);
+            const marker = L.marker([hub.lat, hub.lng], {
+                icon: this.pinIcon(hub),
+                title: hub.name,
+                keyboard: true,
+                riseOnHover: true,
+            });
+
+            marker.bindPopup(() => this.popupHtml(hub), {
+                className: 'hub-popup',
+                minWidth: 240,
+                maxWidth: 300,
+                autoPanPadding: [24, 24],
+            });
+
+            marker.on('add', () => {
+                const pin = marker.getElement();
+                pin?.setAttribute('aria-label', `${hub.name}${status ? `, ${status.label}` : ''}. Show details.`);
+            });
+            marker.on('popupopen', () => {
+                marker.getElement()?.classList.add('is-active');
+                this.$emit('select', hub.id);
+            });
+            marker.on('popupclose', () => {
+                marker.getElement()?.classList.remove('is-active');
+                if (this.selectedId === hub.id) this.$emit('select', null);
+            });
+
+            return marker.addTo(this.markerLayer);
+        },
+
+        pinIcon(hub) {
+            return this.L.divIcon({
+                // Replaces Leaflet's default white square (`leaflet-div-icon`).
+                className: `hub-pin hub-pin--${hub.status}`,
+                html: `
+                    <span class="hub-pin-pulse"></span>
+                    <svg class="hub-pin-shape" viewBox="0 0 40 52" aria-hidden="true" focusable="false">
+                        <path class="hub-pin-body" d="M20 1.5C9.8 1.5 1.5 9.6 1.5 19.6 1.5 33 20 50.5 20 50.5S38.5 33 38.5 19.6C38.5 9.6 30.2 1.5 20 1.5z"/>
+                        <circle class="hub-pin-core" cx="20" cy="19.5" r="10.5"/>
+                        <path class="hub-pin-leaf" d="M14.6 24.6c.4-5.9 4.1-9.5 10.9-10-.3 6.7-4 10.4-10.9 10z"/>
+                        <path class="hub-pin-vein" d="M14.6 24.6c2.4-2.7 4.8-4.7 7.4-6.2"/>
+                    </svg>`,
+                iconSize: [40, 52],
+                iconAnchor: [20, 50],
+                popupAnchor: [0, -46],
+            });
+        },
+
+        popupHtml(hub) {
+            const status = hubStatus(hub);
+            const line = (icon, text) => (text
+                ? `<p class="hub-popup-line"><i class="${icon}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></p>`
+                : '');
+
+            return `
+                <div class="hub-popup-body">
+                    ${status ? `<span class="status-badge status-badge--${escapeHtml(hub.status)}">${escapeHtml(status.label)}</span>` : ''}
+                    <h3 class="hub-popup-title">${escapeHtml(hub.name)}</h3>
+                    ${line('ri-building-2-line', hub.building)}
+                    ${line('ri-map-pin-2-line', hub.address)}
+                    ${line('ri-phone-line', hub.contact)}
+                    ${line('ri-time-line', hub.hours)}
+                    ${status?.note ? `<p class="hub-popup-note">${escapeHtml(status.note)}</p>` : ''}
+                    <a class="hub-popup-directions" href="${escapeHtml(directionsUrl(hub))}" target="_blank" rel="noopener">
+                        <i class="ri-direction-line" aria-hidden="true"></i>Get directions
+                        <span class="visually-hidden">(opens OpenStreetMap in a new tab)</span>
+                    </a>
+                </div>`;
+        },
+
+        // -- Moving the map --------------------------------------------------
+        flyIn() {
+            if (this.flown || !this.leafletMap) return;
+            this.flown = true;
+            if (this.reduceMotion) {
+                this.leafletMap.fitBounds(REGION_IX, { animate: false });
+                return;
+            }
+            // A short pause on the whole country first, so the move reads as "zooming in".
+            this.timers.flight = setTimeout(() => {
+                this.leafletMap?.flyToBounds(REGION_IX, { duration: 2.6 });
+            }, 600);
+        },
+
+        skipFlight() {
+            this.flown = true;
+            clearTimeout(this.timers.flight);
+        },
+
+        showView(bounds) {
+            if (!this.leafletMap) return;
+            this.skipFlight();
+            if (this.reduceMotion) this.leafletMap.fitBounds(bounds, { animate: false });
+            else this.leafletMap.flyToBounds(bounds, { duration: 1.6 });
+        },
+        showPhilippines() { this.showView(PHILIPPINES); },
+        showRegion() { this.showView(REGION_IX); },
+
+        // Fly to a hub picked from a list and open its popup.
+        showHub(id) {
+            const marker = this.markers.get(id);
+            const map = this.leafletMap;
+            if (!marker || !map || marker.isPopupOpen()) return;
+
+            this.skipFlight();
+            this.bringIntoView();
+
+            const target = marker.getLatLng();
+            const zoom = Math.max(map.getZoom(), HUB_ZOOM);
+            const open = () => { if (this.markers.get(id) === marker && !marker.isPopupOpen()) marker.openPopup(); };
+            const alreadyThere = map.getZoom() === zoom && map.distance(map.getCenter(), target) < 5;
+
+            if (this.reduceMotion || alreadyThere) {
+                map.setView(target, zoom, { animate: false });
+                open();
+                return;
+            }
+            map.once('moveend', open);
+            map.flyTo(target, zoom, { duration: 1.4 });
+        },
+
+        // On phones the list sits under the map: scroll the map back up when a hub is picked.
+        bringIntoView() {
+            const box = this.$el.getBoundingClientRect();
+            if (box.top >= 0 && box.bottom <= window.innerHeight) return;
+            this.$el.scrollIntoView({ behavior: this.reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        },
+
+        // -- Gesture lock (landing page) -------------------------------------
+        onWheel() {
+            if (this.wheelLocked) this.showHint('Click the map to zoom with the scroll wheel');
+        },
+        unlockWheel() {
+            if (!this.wheelLocked || !this.leafletMap) return;
+            this.wheelLocked = false;
+            this.leafletMap.scrollWheelZoom.enable();
+            this.hint = '';
+        },
+        onTouchMove(event) {
+            if (event.touches.length === 1) this.showHint('Use two fingers to move the map');
+        },
+        showHint(text) {
+            this.hint = text;
+            clearTimeout(this.timers.hint);
+            this.timers.hint = setTimeout(() => { this.hint = ''; }, 1800);
+        },
+    },
+};
+</script>
+
+<template>
+    <div class="hub-map" :class="`is-${state}`">
+        <!-- Leaflet owns everything inside this element: keep its attributes static. -->
+        <div ref="canvas" class="hub-map-canvas" role="region"
+             aria-label="Map of SARAI Hubs. Use the arrow keys to move the map, and plus or minus to zoom."></div>
+
+        <div v-if="state !== 'ready'" class="hub-map-placeholder">
+            <p v-if="state === 'error'" class="hub-map-message">
+                <i class="ri-error-warning-line" aria-hidden="true"></i>
+                The map could not load. Every hub's address is in the list.
+            </p>
+            <p v-else class="hub-map-message">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                Loading the map…
+            </p>
+        </div>
+
+        <div class="hub-map-views" role="group" aria-label="Map view">
+            <!-- "View" drops on narrow screens so both buttons fit on one row. -->
+            <button type="button" class="map-chip" aria-label="View Philippines" :disabled="state !== 'ready'" @click="showPhilippines">
+                <i class="ri-earth-line" aria-hidden="true"></i><span class="map-chip-verb">View </span>Philippines
+            </button>
+            <button type="button" class="map-chip" aria-label="View Region IX" :disabled="state !== 'ready'" @click="showRegion">
+                <i class="ri-focus-3-line" aria-hidden="true"></i><span class="map-chip-verb">View </span>Region IX
+            </button>
+        </div>
+
+        <p class="hub-map-hint" :class="{ show: hint }" aria-hidden="true">{{ hint }}</p>
+    </div>
+</template>
+
+<style scoped>
+.hub-map {
+    position: relative;
+    height: 100%;
+    min-height: 20rem;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--leaf-mist);
+    box-shadow: 0 0 0 1px var(--hairline);
+    isolation: isolate;
+}
+.hub-map-canvas {
+    position: absolute;
+    inset: 0;
+    /* Own stacking context: Leaflet's panes (z-index 400–1000) stay below the
+       view buttons and hint layered on top of the map. */
+    z-index: 0;
+    font-family: var(--font-body);
+    background: var(--leaf-mist);
+}
+
+/* -- Before Leaflet arrives: a survey grid, not a blank box --------------- */
+.hub-map-placeholder {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    background:
+        linear-gradient(var(--hairline) 1px, transparent 1px) 0 0 / 48px 48px,
+        linear-gradient(90deg, var(--hairline) 1px, transparent 1px) 0 0 / 48px 48px,
+        var(--leaf-mist);
+}
+.hub-map-message {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    margin: 0;
+    padding: .6rem 1rem;
+    border-radius: var(--r-pill);
+    background: var(--paper-card);
+    box-shadow: var(--shadow-soft);
+    font-size: .9375rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+}
+.is-error .hub-map-message { color: var(--ink); }
+
+/* -- View buttons ---------------------------------------------------------- */
+.hub-map-views {
+    position: absolute;
+    top: .75rem;
+    left: .75rem;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    max-width: calc(100% - 4.5rem);
+}
+.map-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem .8rem;
+    border: 1px solid var(--hairline-firm);
+    border-radius: var(--r-pill);
+    background: var(--paper-card);
+    box-shadow: 0 1px 3px rgba(20, 35, 26, .12);
+    font-size: .8125rem;
+    font-weight: 700;
+    color: var(--ink);
+    transition: background .15s, border-color .15s;
+}
+.map-chip i { color: var(--leaf); font-size: 1rem; }
+.map-chip:hover:not(:disabled) { border-color: var(--leaf); background: #fff; }
+.map-chip:disabled { opacity: .6; }
+
+/* -- "Click the map to zoom" hint ------------------------------------------ */
+.hub-map-hint {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 1rem;
+    background: rgba(12, 38, 21, .55);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.0625rem;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+.hub-map-hint.show { opacity: 1; }
+
+/* =============================================================================
+   Leaflet's own DOM (created outside Vue, so reached with :deep)
+   ========================================================================== */
+.hub-map :deep(.leaflet-container) { font: inherit; background: var(--leaf-mist); }
+.hub-map :deep(.leaflet-container:focus-visible) { outline: 3px solid var(--gold); outline-offset: -3px; }
+
+.hub-map :deep(.leaflet-bar) {
+    border: 1px solid var(--hairline-firm);
+    border-radius: var(--r-md);
+    box-shadow: 0 1px 3px rgba(20, 35, 26, .12);
+    overflow: hidden;
+}
+.hub-map :deep(.leaflet-bar a) {
+    width: 2.25rem;
+    height: 2.25rem;
+    line-height: 2.25rem;
+    color: var(--ink);
+    background: var(--paper-card);
+}
+.hub-map :deep(.leaflet-bar a:hover) { background: #fff; color: var(--leaf); }
+.hub-map :deep(.leaflet-control-attribution) {
+    background: rgba(255, 253, 248, .9);
+    color: var(--ink-soft);
+    font-size: .6875rem;
+    padding: 1px 6px;
+}
+.hub-map :deep(.leaflet-control-attribution a) { color: var(--leaf); }
+
+/* -- Pin ----------------------------------------------------------------- */
+.hub-map :deep(.hub-pin) { background: none; border: 0; }
+.hub-map :deep(.hub-pin-shape) {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 52px;
+    overflow: visible;
+    filter: drop-shadow(0 3px 4px rgba(12, 38, 21, .35));
+    transform-origin: 50% 100%;
+    transition: transform .2s var(--ease-out);
+}
+.hub-map :deep(.hub-pin-body) { fill: var(--leaf); stroke: var(--paper-card); stroke-width: 2.5; }
+.hub-map :deep(.hub-pin-core) { fill: var(--gold); }
+.hub-map :deep(.hub-pin-leaf) { fill: var(--leaf-deep); }
+.hub-map :deep(.hub-pin-vein) { fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; }
+.hub-map :deep(.hub-pin--upcoming .hub-pin-body) { fill: var(--ink-soft); }
+
+.hub-map :deep(.hub-pin:hover .hub-pin-shape),
+.hub-map :deep(.hub-pin:focus-visible .hub-pin-shape),
+.hub-map :deep(.hub-pin.is-active .hub-pin-shape) { transform: scale(1.14); }
+.hub-map :deep(.hub-pin.is-active .hub-pin-body) { fill: var(--leaf-deep); stroke: var(--gold); }
+.hub-map :deep(.hub-pin:focus-visible) { outline: none; }
+.hub-map :deep(.hub-pin:focus-visible .hub-pin-body) { stroke: var(--gold); stroke-width: 4; }
+
+/* A slow ring on the ground under the pin. */
+.hub-map :deep(.hub-pin-pulse) {
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    width: 34px;
+    height: 14px;
+    margin-left: -17px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    opacity: 0;
+    animation: hub-pulse 2.8s ease-out infinite;
+}
+.hub-map :deep(.hub-pin--upcoming .hub-pin-pulse) { display: none; }
+
+@keyframes hub-pulse {
+    0%   { transform: scale(.35); opacity: .9; }
+    70%  { opacity: 0; }
+    100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* -- Popup --------------------------------------------------------------- */
+.hub-map :deep(.hub-popup .leaflet-popup-content-wrapper) {
+    border-radius: var(--r-lg);
+    background: var(--paper-card);
+    color: var(--ink);
+    box-shadow: var(--shadow-pop);
+    padding: 0;
+}
+.hub-map :deep(.hub-popup .leaflet-popup-content) { margin: 0; width: auto !important; font-size: .9375rem; line-height: 1.5; }
+.hub-map :deep(.hub-popup .leaflet-popup-tip) { background: var(--paper-card); }
+.hub-map :deep(.hub-popup a.leaflet-popup-close-button) {
+    top: .5rem;
+    right: .5rem;
+    width: 2rem;
+    height: 2rem;
+    font: 700 1.4rem/2rem var(--font-body);
+    color: var(--ink-soft);
+    border-radius: 50%;
+}
+.hub-map :deep(.hub-popup a.leaflet-popup-close-button:hover) { background: var(--paper-deep); color: var(--ink); }
+
+.hub-map :deep(.hub-popup-body) {
+    padding: 1.1rem 1.25rem 1.2rem;
+    border-top: 4px solid var(--gold);
+    border-radius: var(--r-lg);
+}
+.hub-map :deep(.hub-popup-body > .status-badge) { margin-right: 2.25rem; }  /* clear of the close button */
+.hub-map :deep(.hub-popup-title) {
+    margin: .6rem 2rem .6rem 0;
+    font-size: 1.1875rem;
+    color: var(--ink);
+}
+.hub-map :deep(.hub-popup-line) {
+    display: flex;
+    gap: .5rem;
+    margin: 0 0 .3rem;
+    color: var(--ink-soft);
+}
+.hub-map :deep(.hub-popup-line i) { color: var(--leaf); font-size: 1rem; line-height: 1.45; }
+.hub-map :deep(.hub-popup-note) { margin: .5rem 0 0; font-size: .8125rem; color: var(--ink-faint); }
+.hub-map :deep(.hub-popup-directions) {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .9rem;
+    padding: .5rem .95rem;
+    border-radius: var(--r-pill);
+    background: var(--leaf);
+    color: #fff;
+    font-weight: 700;
+    font-size: .875rem;
+    text-decoration: none;
+}
+.hub-map :deep(.hub-popup-directions:hover) { background: var(--leaf-strong); color: #fff; }
+
+@media (max-width: 575.98px) {
+    .map-chip { padding: .4rem .65rem; font-size: .75rem; }
+    .map-chip-verb { display: none; }
+}
+</style>
