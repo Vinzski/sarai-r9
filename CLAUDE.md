@@ -1,0 +1,171 @@
+# SARAI Region IX — Coding Standards
+
+## Stack
+
+- **Laravel 13** (PHP 8.4, Herd) + **Inertia.js v3** + **Vue 3** (Options API)
+- **No database** — sessions and cache use files, the queue is `sync`; nothing
+  reads or writes a database (a test proves it)
+- **Bootstrap 5.3** + **bootstrap-vue-next** (CSS from CDN; do NOT add Bootstrap to npm)
+- **Remix Icon** (CDN; do NOT add to npm)
+- **Leaflet 1.9** + **OpenStreetMap** tiles (npm; loaded only when a map is near the screen). No API key.
+- **Public Sans** (body) and **Bricolage Grotesque** (headings), self-hosted via `@fontsource-variable/*`
+- **Ziggy** for named routes in Vue (`route()`), limited to the public routes in `config/ziggy.php`
+- **Pest 4** for all tests
+- **Vite 8** for asset bundling (single `resources/js/app.js` entry — no CSS Vite inputs)
+- Inertia SSR is off (`INERTIA_SSR_ENABLED=false`); pages render in the browser only
+
+Local URL: http://sarai-region9.test (served by Herd from `C:\Herd\sarai-region9`).
+
+A public, frontend-only site for Project SARAI in DOST Region IX (Zamboanga
+Peninsula). Its main job is to show where the SARAI Hubs are. There is no
+sign-in, admin, API, model or migration; keep it that way unless asked.
+
+Same stack and conventions as RPMOne and OneDOST (`C:\Herd\RPMOne`), except:
+no database, Leaflet and fonts from npm, and only the BootstrapVueNext
+components in use are registered (see below).
+
+---
+
+## Project layout
+
+```
+app/Http/Controllers/PageController.php   # one method per page: renders it with its `meta`
+routes/web.php                            # `/` (home) and `/hubs` (hubs)
+config/ziggy.php                          # only the public routes reach the browser
+
+resources/
+  css/
+    tokens.css     # every color, font and spacing value, Bootstrap overrides, buttons, badges
+    app.css        # imports tokens.css only
+  js/
+    data/
+      hubs.js      # EVERY hub: adding a hub = adding one object. Also HUB_STATUS labels.
+      site.js      # navbar section links, footer partners, logo paths, sarai.ph link
+    Components/
+      Hubs/        # HubMap.vue (Leaflet), HubList.vue (searchable list)
+      Motifs/      # decorative SVG: ContourLines, CropRows, FieldTile (hero)
+    Pages/
+      Home.vue         # landing page
+      Hubs/Index.vue   # full-height map + searchable list
+    Shared/
+      Layouts/SiteLayout.vue   # navbar, footer, <Head>; the default layout
+      hubs.js      # helpers: hubStatus(), directionsUrl(), searchHubs()
+      leaflet.js   # Leaflet + its CSS, imported with import() so it gets its own chunk
+  views/
+    app.blade.php  # Inertia root: CDN links, server-rendered title/description/Open Graph tags
+
+public/images/logos/   # PLACEHOLDER logos; README.md there lists the files to supply
+```
+
+---
+
+## PHP / Laravel conventions
+
+- **Routes** — named routes only (`route('hubs')`), thin: each points at a `PageController` method.
+- **Page meta** — each controller method passes `meta` (`title`, `description`) as a prop.
+  `app.blade.php` prints it for crawlers and link previews (title, description,
+  canonical, Open Graph, Twitter); `SiteLayout`'s `<Head>` keeps title and description
+  current as the visitor moves between pages. The full title is `"{title} — {APP_NAME}"`
+  in both places — change one, change both.
+- **og:image** — printed only when `public/images/og-image.png` (1200 × 630) exists.
+- No `dd()`, `var_dump()`, or debug calls in committed code.
+
+## Vue / Inertia conventions
+
+- **Options API only** — no Composition API (`<script setup>` is forbidden).
+- **`<script>` before `<template>`** in every SFC.
+- **No inline styles** except one-off values that cannot be expressed otherwise
+  (e.g. the `--rows` angle of each crop plot).
+- **Layouts** — default layout is `SiteLayout` (applied automatically in `app.js`).
+- **Components** — `Link`, `Head`, `BNavbar` and `BCollapse` are registered globally.
+  Unlike RPMOne, NOT every BootstrapVueNext component is: registering all of them
+  added ~600 kB to a public page's first load. When a page needs another one,
+  add it to the list in `app.js`.
+- **Routing** — always use the `route()` Ziggy helper. Landing-page section links
+  are plain `#id` anchors on `/` and `Link`s to `route('home') + '#id'` elsewhere.
+- **Content** — plain English for farmers and LGU staff. Never invent statistics,
+  testimonials, quotes, partners, contacts, hours or photos.
+
+## The hub map (`HubMap.vue`)
+
+- **Never put Leaflet objects in `data()`** — Vue's reactive proxies break Leaflet.
+  The map, layer group and markers are plain instance properties set in `created()`
+  (`this.leafletMap`, `this.markerLayer`, `this.markers`). `beforeUnmount` calls
+  `map.remove()` and disconnects the observers.
+- Leaflet's DOM is created outside Vue: style it with `:deep()` in the scoped
+  block, and keep the map element's attributes static (Vue must never patch it).
+  The map element is `z-index: 0` so Leaflet's panes stay under the overlay buttons.
+- **Lazy loading** — an IntersectionObserver (400 px margin) `import()`s
+  `Shared/leaflet.js`; Leaflet and its CSS are never in the first paint.
+- **Opening view** — the whole Philippines, then a fly to Region IX once the map
+  is half on screen; under `prefers-reduced-motion` it jumps. Any click or key
+  press on the map first cancels the flight.
+- **`gestureLock`** (landing page) — the scroll wheel zooms only after the map is
+  clicked, and on touch screens one-finger dragging is off (Leaflet then sets
+  `touch-action: pan-x pan-y`), so the page scrolls past; two fingers move the map.
+- **Sync** — `selectedId` + `select` event, held by the page: a list click flies to
+  the pin and opens its popup; a pin click highlights the list entry; closing the
+  popup clears it. Search filters both the list and the pins (`searchHubs`).
+- **Popup** — HTML built in `popupHtml()`; every value goes through `escapeHtml`.
+  Empty fields are skipped. `headingLevel` sets the hub-name heading (3 on the
+  landing page, 2 on `/hubs`).
+- **Directions** — `directionsUrl()` opens OpenStreetMap's route planner with the
+  hub as the destination and the start left blank.
+- **Attribution** — the OpenStreetMap credit must stay visible (bottom right).
+- **Map views** — `PHILIPPINES` and `REGION_IX` bounds at the top of `HubMap.vue`.
+
+## CSS / Theming
+
+- Every color lives in `tokens.css` as a CSS variable, with its contrast ratio
+  next to each text pairing. Keep text pairings at WCAG AA (4.5:1) or better;
+  `--leaf-bright` and plain `--gold` on paper are for lines and fills, not text.
+- Light theme only (`data-bs-theme="light"` on `<html>`).
+- Bootstrap utilities first; component styles in a scoped `<style>` block.
+- `.container-xl` pads 1rem on phones and 1.5rem from lg up, so `.gx-lg-5` rows fit.
+  Don't use a gutter wider than the container's padding at that breakpoint.
+- Motion is restrained and every animation stops under `prefers-reduced-motion`
+  (global rule at the end of `tokens.css`).
+- **Logos** — never recreate an official logo. The files in `public/images/logos/`
+  are marked placeholders, referenced from `data/site.js`.
+
+## Testing
+
+- All tests are written with **Pest** (`tests/Feature/`). No test needs `RefreshDatabase`.
+- Feature tests that render a page call `$this->withoutVite()`.
+- `PagesTest` checks each route's Inertia page and meta, the server-rendered
+  title/description/Open Graph tags, and that both pages render with the
+  database pointed at a missing file.
+- Run with: `php artisan test`
+
+## Git workflow
+
+- `main` — production-ready only; no direct commits.
+- `dev` — all feature work happens here.
+- Commit message format: `type: short description` (e.g. `feat: add Pagadian hub`, `fix: popup heading order`).
+
+## Commands
+
+```bash
+# Vite with hot reload (Herd serves PHP; there is no queue or scheduler)
+composer run dev
+
+# Run tests
+php artisan test
+
+# Build assets
+npm run build
+
+# Lint PHP
+./vendor/bin/pint
+```
+
+## Environment notes
+
+- `php`, `composer` and `laravel` are Herd `.bat` shims — run them from PowerShell, not Git Bash.
+  `cmd` eats `^`: quote version constraints (`"pkg:^1.2"`) or edit `composer.json` directly.
+- `.npmrc` sets `ignore-scripts=true`.
+- Keep the `bootstrap-vue-next` CDN version in `app.blade.php` equal to the installed npm version.
+- A stale `public/hot` (left by a `npm run dev` that didn't exit cleanly) makes every page
+  load assets from a dead dev server: delete it, or run `npm run dev` again.
+- OpenStreetMap's tile servers are for light use (https://operations.osmfoundation.org/policies/tiles/).
+  If the site gets heavy traffic, switch `TILE_URL` in `HubMap.vue` to a tile provider with a plan.
