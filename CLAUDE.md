@@ -114,9 +114,9 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
 ## The hub map (`HubMap.vue`)
 
 - **Never put Leaflet objects in `data()`** — Vue's reactive proxies break Leaflet.
-  The map, layer group and markers are plain instance properties set in `created()`
-  (`this.leafletMap`, `this.markerLayer`, `this.markers`). `beforeUnmount` calls
-  `map.remove()` and disconnects the observers.
+  The map, layer groups and markers are plain instance properties set in `created()`
+  (`this.leafletMap`, `this.markerLayer`, `this.leaderLayer`, `this.markers`).
+  `beforeUnmount` calls `map.remove()` and disconnects the observers.
 - Leaflet's DOM is created outside Vue: style it with `:deep()` in the scoped
   block, and keep the map element's attributes static (Vue must never patch it).
   The map element is `z-index: 0` so Leaflet's panes stay under the overlay buttons.
@@ -124,6 +124,14 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   `Shared/leaflet.js`; Leaflet and its CSS are never in the first paint.
 - **Opening view** — the whole Philippines, and it stays there until the visitor
   moves the map: no automatic zoom. "View Region IX" (and a list click) zoom in.
+- **Pins** — the SARAI emblem (`hubPinEmblem` in `data/site.js`) on a white disc in
+  a dark green ring, on a tip that marks the spot; gold when picked. `PIN` (28 × 36)
+  must match `.hub-pin-shape` / `.hub-pin-head`. The ring is there because the
+  emblem alone is pale on a pale map.
+- **Pins never touch** — `spreadPins()` runs after `syncMarkers()` and on every
+  `zoomend`: pins closer than `PIN` + `PIN_GAP` are nudged apart (in screen pixels)
+  and a short leader line with a dot (`leaderLayer`) points to the true spot.
+  `marker.home` is that spot: fly to it, never to the nudged `getLatLng()`.
 - **`gestureLock`** (landing page) — the scroll wheel zooms only after the map is
   clicked, and on touch screens one-finger dragging is off (Leaflet then sets
   `touch-action: pan-x pan-y`), so the page scrolls past; two fingers move the map.
@@ -132,11 +140,11 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   popup clears it. Search filters both the list and the pins (`searchHubs`).
 - **Popup** — HTML built in `popupHtml()`; every value goes through `escapeHtml`.
   Empty fields are skipped; email and phone are `mailto:`/`tel:` links there (in the
-  list they sit inside the entry's button, so they stay text). `headingLevel` sets the hub-name heading (3 on the
-  landing page, 2 on `/hubs`). Its width is fixed by `popupWidths()` (300 px, less
-  on a narrow map): Leaflet's own measuring fails because `text-wrap` on `p` and
-  headings overrides its `white-space: nowrap`. Opening a popup pans it clear of the
-  view buttons (`autoPanPaddingTopLeft`).
+  list they sit inside the entry's button, so they stay text). `headingLevel` sets
+  the hub-name heading (3 on the landing page, 2 on `/hubs`). Its width is fixed by
+  `popupWidths()` (300 px, less on a narrow map): Leaflet's own measuring fails
+  because `text-wrap` on `p` and headings overrides its `white-space: nowrap`.
+  Opening a popup pans it clear of the view buttons (`autoPanPaddingTopLeft`).
 - **Many hubs** — tried with 50: the `/hubs` list and the landing-page list scroll
   inside their own boxes (capped at 34rem when stacked on small screens).
 - **Directions** — `directionsUrl()` opens OpenStreetMap's route planner with the

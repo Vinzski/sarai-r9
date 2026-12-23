@@ -1,5 +1,13 @@
 <script>
+import { hubPinEmblem } from '@/data/site.js';
 import { directionsUrl, hubStatus } from '@/Shared/hubs.js';
+
+// A pin: the SARAI emblem on a white disc in a 28 px dark green ring, on an 8 px tip
+// that marks the spot.
+// Keep in step with .hub-pin-shape and .hub-pin-head below.
+const PIN = { width: 28, height: 36 };
+// The least space between two pins, side by side or one above the other.
+const PIN_GAP = 4;
 
 // Map views, as [[south, west], [north, east]].
 const PHILIPPINES = [[4.5, 116.9], [21.1, 126.7]];
@@ -45,7 +53,8 @@ export default {
         this.L = null;
         this.leafletMap = null;
         this.markerLayer = null;
-        this.markers = new Map();   // hub id → L.Marker
+        this.leaderLayer = null;    // lines from spread-out pins to their hubs
+        this.markers = new Map();   // hub id → L.Marker (marker.home: the hub's own spot)
         this.observers = [];
         this.timers = {};
         this.unmounted = false;
@@ -80,6 +89,7 @@ export default {
         if (this.leafletMap) this.leafletMap.remove();
         this.leafletMap = null;
         this.markerLayer = null;
+        this.leaderLayer = null;
         this.markers.clear();
     },
 
@@ -133,9 +143,11 @@ export default {
             L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
             map.fitBounds(PHILIPPINES, { animate: false });
 
+            this.leaderLayer = L.layerGroup().addTo(map);
             this.markerLayer = L.layerGroup().addTo(map);
             this.syncMarkers();
             map.on('resize', this.fitPopups);
+            map.on('zoomend', this.spreadPins);
 
             if (this.gestureLock) {
                 canvas.addEventListener('wheel', this.onWheel, { passive: true });
@@ -179,6 +191,53 @@ export default {
             for (const hub of this.hubs) {
                 if (!this.markers.has(hub.id)) this.markers.set(hub.id, this.createMarker(hub));
             }
+            this.spreadPins();
+        },
+
+        // -- Pins that would touch -------------------------------------------
+        // Far out, nearby hubs' pins would overlap (NCR's and MIMAROPA's are 370 m apart).
+        // At each zoom, pins that would touch are nudged apart, each only as far as it must,
+        // with a thin line back to a dot on its hub's spot. Zoomed in far enough, every pin
+        // sits on its hub. Popups, lists and directions always use the hub's own spot.
+        spreadPins() {
+            const map = this.leafletMap;
+            if (!map) return;
+            const pins = [...this.markers.values()].map((marker) => {
+                const home = map.latLngToLayerPoint(marker.home);
+                return { marker, home, x: home.x, y: home.y };
+            });
+
+            // Push each touching pair apart along the axis they overlap least, half each,
+            // and go round again until no pair touches.
+            const reach = { x: PIN.width + PIN_GAP, y: PIN.height + PIN_GAP };
+            for (let round = 0; round < 200; round++) {
+                let moved = false;
+                for (let i = 0; i < pins.length; i++) {
+                    for (let j = i + 1; j < pins.length; j++) {
+                        const a = pins[i];
+                        const b = pins[j];
+                        const over = { x: reach.x - Math.abs(b.x - a.x), y: reach.y - Math.abs(b.y - a.y) };
+                        if (over.x <= 0 || over.y <= 0) continue;
+                        const axis = over.x <= over.y ? 'x' : 'y';
+                        const away = b[axis] >= a[axis] ? 1 : -1;
+                        a[axis] -= (away * over[axis]) / 2;
+                        b[axis] += (away * over[axis]) / 2;
+                        moved = true;
+                    }
+                }
+                if (!moved) break;
+            }
+
+            this.leaderLayer.clearLayers();
+            for (const { marker, home, x, y } of pins) {
+                const nudged = Math.hypot(x - home.x, y - home.y) > 0.5;
+                const spot = nudged ? map.layerPointToLatLng([x, y]) : marker.home;
+                if (!marker.getLatLng().equals(spot)) marker.setLatLng(spot);
+                if (!nudged) continue;
+                const line = { interactive: false, weight: 1.5 };
+                this.L.polyline([marker.home, spot], { ...line, className: 'hub-leader' }).addTo(this.leaderLayer);
+                this.L.circleMarker(marker.home, { ...line, className: 'hub-leader-dot', radius: 3 }).addTo(this.leaderLayer);
+            }
         },
 
         createMarker(hub) {
@@ -190,6 +249,8 @@ export default {
                 keyboard: true,
                 riseOnHover: true,
             });
+            // Where the hub is. The marker itself may sit off it for a while (spreadPins).
+            marker.home = L.latLng(hub.lat, hub.lng);
 
             marker.bindPopup(() => this.popupHtml(hub), {
                 className: 'hub-popup',
@@ -203,12 +264,15 @@ export default {
                 const pin = marker.getElement();
                 pin?.setAttribute('aria-label', `${hub.name}${status ? `, ${status.label}` : ''}. Show details.`);
             });
+            // The picked pin grows a little: draw it above its neighbours.
             marker.on('popupopen', () => {
                 marker.getElement()?.classList.add('is-active');
+                marker.setZIndexOffset(1000);
                 this.$emit('select', hub.id);
             });
             marker.on('popupclose', () => {
                 marker.getElement()?.classList.remove('is-active');
+                marker.setZIndexOffset(0);
                 if (this.selectedId === hub.id) this.$emit('select', null);
             });
 
@@ -221,15 +285,15 @@ export default {
                 className: `hub-pin hub-pin--${hub.status || 'none'}`,
                 html: `
                     <span class="hub-pin-pulse"></span>
-                    <svg class="hub-pin-shape" viewBox="0 0 40 52" aria-hidden="true" focusable="false">
-                        <path class="hub-pin-body" d="M20 1.5C9.8 1.5 1.5 9.6 1.5 19.6 1.5 33 20 50.5 20 50.5S38.5 33 38.5 19.6C38.5 9.6 30.2 1.5 20 1.5z"/>
-                        <circle class="hub-pin-core" cx="20" cy="19.5" r="10.5"/>
-                        <path class="hub-pin-leaf" d="M14.6 24.6c.4-5.9 4.1-9.5 10.9-10-.3 6.7-4 10.4-10.9 10z"/>
-                        <path class="hub-pin-vein" d="M14.6 24.6c2.4-2.7 4.8-4.7 7.4-6.2"/>
-                    </svg>`,
-                iconSize: [40, 52],
-                iconAnchor: [20, 50],
-                popupAnchor: [0, -46],
+                    <span class="hub-pin-shape">
+                        <span class="hub-pin-head">
+                            <img class="hub-pin-emblem" src="${hubPinEmblem.src}" width="${hubPinEmblem.width}"
+                                 height="${hubPinEmblem.height}" alt="" draggable="false">
+                        </span>
+                    </span>`,
+                iconSize: [PIN.width, PIN.height],
+                iconAnchor: [PIN.width / 2, PIN.height],
+                popupAnchor: [0, -(PIN.height - 2)],
             });
         },
 
@@ -278,7 +342,7 @@ export default {
 
             this.bringIntoView();
 
-            const target = marker.getLatLng();
+            const target = marker.home;
             const zoom = Math.max(map.getZoom(), HUB_ZOOM);
             const open = () => { if (this.markers.get(id) === marker && !marker.isPopupOpen()) marker.openPopup(); };
             const alreadyThere = map.getZoom() === zoom && map.distance(map.getCenter(), target) < 5;
@@ -479,37 +543,74 @@ export default {
 
 /* -- Pin ----------------------------------------------------------------- */
 .hub-map :deep(.hub-pin) { background: none; border: 0; }
+/* 28 × 36 px, the size PIN gives Leaflet: the disc on top, the tip below it. */
 .hub-map :deep(.hub-pin-shape) {
     position: relative;
     display: block;
-    width: 40px;
-    height: 52px;
-    overflow: visible;
-    filter: drop-shadow(0 3px 4px rgba(12, 38, 21, .35));
+    width: 28px;
+    height: 36px;
+    filter: drop-shadow(0 2px 3px rgba(12, 38, 21, .45));
     transform-origin: 50% 100%;
     transition: transform .2s var(--ease-out);
 }
-.hub-map :deep(.hub-pin-body) { fill: var(--leaf); stroke: var(--paper-card); stroke-width: 2.5; }
-.hub-map :deep(.hub-pin-core) { fill: var(--gold); }
-.hub-map :deep(.hub-pin-leaf) { fill: var(--leaf-deep); }
-.hub-map :deep(.hub-pin-vein) { fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; }
-.hub-map :deep(.hub-pin--upcoming .hub-pin-body) { fill: var(--ink-soft); }
+/* The emblem on its own white disc, in a dark green ring (the 3 px of padding):
+   the ring keeps the pin clear against the map's pale land and sea. */
+.hub-map :deep(.hub-pin-head) {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: 28px;
+    height: 28px;
+    padding: 3px;
+    border-radius: 50%;
+    background: var(--leaf);
+    transition: background-color .2s;
+}
+.hub-map :deep(.hub-pin-emblem) {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+}
+/* The tip: a small triangle under the disc, its point on the hub. */
+.hub-map :deep(.hub-pin-shape::after) {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    margin-left: -6px;
+    border-style: solid;
+    border-width: 10px 6px 0;
+    border-color: var(--leaf) transparent transparent;
+    transition: border-color .2s;
+}
+.hub-map :deep(.hub-pin--upcoming .hub-pin-emblem) { filter: grayscale(1); opacity: .75; }
 
 .hub-map :deep(.hub-pin:hover .hub-pin-shape),
 .hub-map :deep(.hub-pin:focus-visible .hub-pin-shape),
-.hub-map :deep(.hub-pin.is-active .hub-pin-shape) { transform: scale(1.14); }
-.hub-map :deep(.hub-pin.is-active .hub-pin-body) { fill: var(--leaf-deep); stroke: var(--gold); }
+.hub-map :deep(.hub-pin.is-active .hub-pin-shape) { transform: scale(1.2); }
+/* Picked or focused: the ring and tip turn gold. */
+.hub-map :deep(.hub-pin.is-active .hub-pin-head),
+.hub-map :deep(.hub-pin:focus-visible .hub-pin-head) { background: var(--gold); }
+.hub-map :deep(.hub-pin.is-active .hub-pin-shape::after),
+.hub-map :deep(.hub-pin:focus-visible .hub-pin-shape::after) { border-top-color: var(--gold); }
 .hub-map :deep(.hub-pin:focus-visible) { outline: none; }
-.hub-map :deep(.hub-pin:focus-visible .hub-pin-body) { stroke: var(--gold); stroke-width: 4; }
+.hub-map :deep(.hub-pin:focus-visible .hub-pin-head) { box-shadow: 0 0 0 2px var(--leaf-deep); }
+
+/* Spread-out pins: a thin line from each to a dot on its hub's spot. */
+.hub-map :deep(.hub-leader) { stroke: var(--leaf-deep); stroke-opacity: .75; }
+.hub-map :deep(.hub-leader-dot) { stroke: var(--paper-card); stroke-opacity: 1; fill: var(--leaf-deep); fill-opacity: 1; }
 
 /* A slow ring on the ground under the pin. */
 .hub-map :deep(.hub-pin-pulse) {
     position: absolute;
     left: 50%;
     bottom: -2px;
-    width: 34px;
-    height: 14px;
-    margin-left: -17px;
+    width: 24px;
+    height: 10px;
+    margin-left: -12px;
     border-radius: 50%;
     border: 2px solid var(--gold);
     opacity: 0;

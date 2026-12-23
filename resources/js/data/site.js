@@ -21,6 +21,14 @@ export const brandLogo = {
     height: 240,
 };
 
+// The SARAI emblem on its own (the round "O" of the logo): the hub map's pins.
+// width and height are the file's own pixels; the pin shows it at 22 px.
+export const hubPinEmblem = {
+    src: '/images/logos/sarai-emblem.png',
+    width: 96,
+    height: 96,
+};
+
 // The partners' official logos, trimmed to their edges. width and height are the
 // file's own pixels. A `wordmark` logo spells out the partner's full name itself, so
 // the footer shows it on its own, with `full` as its alt text; the others sit

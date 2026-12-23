@@ -11,9 +11,14 @@ to change one, replace the file with a new official one.
 | `dost-region-ix.png` | DOST Zamboanga Peninsula, full name beside the DOST mark | 1138 × 145 | Footer, on its own, 416 px wide (shrinks on phones) |
 | `dost-pcaarrd.png` | Supplied as DOST-PCAARRD's logo; the file is the DOST mark | 192 × 192 | Footer, beside "DOST-PCAARRD" (64 px) |
 | `uplb.png` | University of the Philippines seal | 192 × 192 | Footer, beside "UPLB" (64 px) |
+| `sarai-emblem.png` | The SARAI emblem alone (the "O" of the logo) | 96 × 96 | Hub map pins (22 px, in a 28 px ring) |
+
+`sarai-emblem.png` comes from a supplied picture of the emblem on a grey backdrop:
+the backdrop was removed by colour (and a stray shape at its top edge cut off),
+nothing redrawn.
 
 Paths, sizes and alt text are in `resources/js/data/site.js`: `brandLogo` for the
-SARAI logo, `partners` for the rest. A partner logo that spells out the partner's
+SARAI logo, `hubPinEmblem` for the pins' emblem, `partners` for the rest. A partner logo that spells out the partner's
 full name is marked `wordmark: true` and shown without the name beside it.
 
 The square partner logos are saved at 192 px, three times the size they are shown,
