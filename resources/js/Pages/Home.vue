@@ -59,18 +59,18 @@ const TOOLS = [
     },
 ];
 
-// The nine priority crops. `rows` sets the angle of the plot's crop rows; `icon` is
-// SARAI's own crop icon (public/images/crops/, one shared crop so their sizes match).
+// The nine priority crops, in their order around Lady SARAI. `icon` is SARAI's own
+// crop icon (public/images/crops/, one shared crop so their sizes match).
 const CROPS = [
-    { name: 'Rice', rows: 0, icon: '/images/crops/rice.png' },
-    { name: 'Corn', rows: 60, icon: '/images/crops/corn.png' },
-    { name: 'Banana', rows: -30, icon: '/images/crops/banana.png' },
-    { name: 'Coconut', rows: 90, icon: '/images/crops/coconut.png' },
-    { name: 'Coffee', rows: 30, icon: '/images/crops/coffee.png' },
-    { name: 'Cacao', rows: -60, icon: '/images/crops/cacao.png' },
-    { name: 'Sugarcane', rows: 15, icon: '/images/crops/sugarcane.png' },
-    { name: 'Soybean', rows: 75, icon: '/images/crops/soybean.png' },
-    { name: 'Tomato', rows: -15, icon: '/images/crops/tomato.png' },
+    { name: 'Rice', icon: '/images/crops/rice.png' },
+    { name: 'Corn', icon: '/images/crops/corn.png' },
+    { name: 'Banana', icon: '/images/crops/banana.png' },
+    { name: 'Coconut', icon: '/images/crops/coconut.png' },
+    { name: 'Coffee', icon: '/images/crops/coffee.png' },
+    { name: 'Cacao', icon: '/images/crops/cacao.png' },
+    { name: 'Sugarcane', icon: '/images/crops/sugarcane.png' },
+    { name: 'Soybean', icon: '/images/crops/soybean.png' },
+    { name: 'Tomato', icon: '/images/crops/tomato.png' },
 ];
 
 // How a hub helps.
@@ -108,6 +108,7 @@ export default {
             crops: CROPS,
             helps: HELPS,
             lady: LADY_SARAI,
+            orbitPaused: false,
             saraiUrl: SARAI_URL,
         };
     },
@@ -256,22 +257,40 @@ export default {
     <section id="crops" class="section crops" aria-labelledby="crops-title">
         <div class="container-xl">
             <div class="row gx-4 gy-5 gx-lg-5 align-items-center">
-                <div class="col-lg-4">
+                <div class="col-lg-5">
                     <p class="eyebrow">Priority crops</p>
                     <h2 id="crops-title" class="section-title">Nine crops at the heart of SARAI</h2>
                     <p class="section-lead">
                         SARAI's tools and advisories focus on nine priority crops grown by Filipino farmers.
                     </p>
                 </div>
-                <div class="col-lg-8">
-                    <ul class="crop-field">
-                        <li v-for="(crop, i) in crops" :key="crop.name" class="crop-plot" :style="{ '--rows': `${crop.rows}deg` }">
-                            <span class="crop-index num" aria-hidden="true">{{ pad(i + 1) }}</span>
-                            <!-- Decorative: the name below already says which crop it is. -->
-                            <img class="crop-icon" :src="crop.icon" alt="" width="320" height="320" loading="lazy" decoding="async">
-                            <span class="crop-name">{{ crop.name }}</span>
-                        </li>
-                    </ul>
+                <div class="col-lg-7">
+                    <!-- Lady SARAI is the planet; the crops are her slowly turning ring. -->
+                    <div class="orbit" :class="{ 'is-paused': orbitPaused }" :style="{ '--count': crops.length }">
+                        <div class="orbit-planet" aria-hidden="true">
+                            <ContourLines :rings="7" :seed="4" />
+                        </div>
+                        <!-- Same files as the hero, so nothing new to download. Decorative here:
+                             the hero image already describes her. -->
+                        <img class="orbit-lady" :src="lady.src" :srcset="lady.srcset" sizes="(min-width: 992px) 14rem, 36vw"
+                             :width="lady.width" :height="lady.height" alt="" loading="lazy" decoding="async">
+                        <ul class="orbit-ring">
+                            <li v-for="(crop, i) in crops" :key="crop.name" class="orbit-slot" :style="{ '--i': i }">
+                                <span class="orbit-crop">
+                                    <!-- Decorative: the name below already says which crop it is. -->
+                                    <span class="orbit-token">
+                                        <img :src="crop.icon" alt="" width="320" height="320" loading="lazy" decoding="async">
+                                    </span>
+                                    <span class="orbit-name">{{ crop.name }}</span>
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+                    <!-- Moving content needs a way to stop it (WCAG 2.2.2); hover alone misses touch. -->
+                    <button type="button" class="orbit-toggle" @click="orbitPaused = !orbitPaused">
+                        <i :class="orbitPaused ? 'ri-play-fill' : 'ri-pause-fill'" aria-hidden="true"></i>
+                        {{ orbitPaused ? 'Play' : 'Pause' }}<span class="visually-hidden"> the turning crops</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -554,95 +573,135 @@ export default {
 }
 
 /* =============================================================================
-   5 · Priority crops: nine plots seen from above
+   5 · Priority crops: Lady SARAI as a planet, the nine crops as her ring
    ========================================================================== */
-.crop-field {
-    list-style: none;
+/* Everything inside is sized in cqi (1% of the orbit's width), so the whole
+   figure scales as one piece from a phone to a desktop. */
+.orbit {
+    --r: 40cqi;           /* ring radius */
+    --token: 14cqi;       /* a crop's round token */
+    --turn: 150s;         /* one full turn of the ring */
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+    max-width: 38rem;
+    aspect-ratio: 1;
+    margin-inline: auto;
+}
+
+/* The planet: a gold disc with contour lines, Lady SARAI standing in it. */
+.orbit-planet {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 54cqi;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    overflow: hidden;
+    color: var(--gold-strong);
+    background: radial-gradient(circle at 34% 30%, var(--gold-mist), var(--gold-tint) 55%, #EBD49A);
+    box-shadow: inset 0 -1.2cqi 3cqi rgba(125, 90, 11, .18), 0 2cqi 5cqi rgba(20, 35, 26, .1);
+}
+.orbit-planet > * { opacity: .35; }
+.orbit-lady {
+    position: absolute;
+    left: 50%;
+    bottom: 26cqi;
+    width: auto;
+    height: 55cqi;
+    translate: -50% 0;
+    filter: drop-shadow(0 1cqi 1.2cqi rgba(20, 35, 26, .2));
+}
+
+/* The ring turns; each crop turns back the other way, so it stays upright. */
+.orbit-ring {
+    position: absolute;
+    inset: 0;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .5rem;
-    padding: .5rem;
-    border-radius: var(--r-lg);
-    background: #6E5A3A;   /* the bunds between plots */
+    list-style: none;
+    animation: orbit-turn var(--turn) linear infinite;
 }
-.crop-plot {
-    --rows: 0deg;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    aspect-ratio: 4 / 3;
-    padding: .8rem;
-    border-radius: var(--r-sm);
-    background:
-        repeating-linear-gradient(var(--rows), rgba(30, 90, 52, .38) 0 3px, transparent 3px 11px),
-        var(--leaf-tint);
-    overflow: hidden;
-}
-.crop-plot:nth-child(3n + 2) {
-    background:
-        repeating-linear-gradient(var(--rows), rgba(138, 100, 16, .34) 0 3px, transparent 3px 11px),
-        var(--gold-tint);
-}
-.crop-plot:nth-child(4n) {
-    background:
-        repeating-linear-gradient(var(--rows), rgba(30, 90, 52, .45) 0 2px, transparent 2px 8px),
-        var(--leaf-mist);
-}
-/* A sunlit patch in the middle of the plot, so the crop icon stands clear of the rows. */
-.crop-plot::before {
+.orbit-ring::before {
     content: '';
     position: absolute;
     left: 50%;
-    top: 47%;
-    height: 96%;
+    top: 50%;
+    width: calc(var(--r) * 2);
     aspect-ratio: 1;
-    transform: translate(-50%, -50%);
+    translate: -50% -50%;
+    border: 2px dashed rgba(192, 143, 23, .5);
     border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(255, 253, 248, .9) 45%, rgba(255, 253, 248, 0));
 }
-.crop-icon {
+.orbit-slot {
+    --a: calc(var(--i) * 360deg / var(--count));
     position: absolute;
     left: 50%;
-    top: 47%;
-    width: auto;
-    height: 74%;
-    transform: translate(-50%, -50%);
-    filter: drop-shadow(0 2px 2px rgba(20, 35, 26, .16));
-    pointer-events: none;
+    top: 50%;
+    transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1));
 }
-.crop-index,
-.crop-name { position: relative; z-index: 1; }
-.crop-index {
-    align-self: flex-start;
-    padding: .1rem .4rem;
-    border-radius: var(--r-sm);
-    background: rgba(255, 253, 248, .85);
-    font-size: .75rem;
-    font-weight: 700;
-    color: var(--ink-soft);
+.orbit-crop {
+    position: absolute;
+    translate: -50% calc(var(--token) / -2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* Turn about the token's centre, which sits exactly on the ring. */
+    transform-origin: 50% calc(var(--token) / 2);
+    animation: orbit-turn var(--turn) linear infinite reverse;
 }
-.crop-name {
-    align-self: flex-start;
-    padding: .3rem .65rem;
-    border-radius: var(--r-sm);
+.orbit-token {
+    display: grid;
+    place-items: center;
+    width: var(--token);
+    aspect-ratio: 1;
+    border-radius: 50%;
     background: var(--paper-card);
-    box-shadow: 0 1px 2px rgba(20, 35, 26, .15);
+    box-shadow: 0 0 0 .5cqi var(--gold-tint), var(--shadow-soft);
+}
+.orbit-token img { display: block; width: 86%; height: auto; }
+.orbit-name {
+    margin-top: -1.6cqi;
+    padding: .2em .6em;
+    border-radius: var(--r-pill);
+    background: var(--leaf);
+    color: #fff;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: clamp(.9375rem, 1.6vw, 1.1875rem);
-    letter-spacing: -.01em;
+    font-size: clamp(.75rem, 2.5cqi, 1rem);
+    line-height: 1.2;
+    letter-spacing: -.005em;
+    white-space: nowrap;
 }
 
-/* Small plots: the icon takes the top, the name sits centred under it, no number. */
-@media (max-width: 575.98px) {
-    .crop-plot { aspect-ratio: 1; padding: .4rem; justify-content: flex-end; }
-    .crop-plot::before { top: 38%; height: 88%; }
-    .crop-icon { top: 37%; height: 60%; }
-    .crop-index { display: none; }
-    .crop-name { align-self: center; padding: .15rem .4rem; font-size: .8125rem; }
+/* Hold still while someone is looking closely, or after Pause. */
+.orbit:hover .orbit-ring,
+.orbit:hover .orbit-crop,
+.orbit.is-paused .orbit-ring,
+.orbit.is-paused .orbit-crop { animation-play-state: paused; }
+
+.orbit-toggle {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    margin: .75rem auto 0;
+    padding: .35rem .85rem;
+    border: 1px solid var(--hairline-firm);
+    border-radius: var(--r-pill);
+    background: var(--paper-card);
+    color: var(--ink-soft);
+    font-size: .8125rem;
+    font-weight: 600;
+}
+.orbit-toggle:hover { color: var(--ink); border-color: var(--leaf); }
+/* Nothing turns under reduced motion, so there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) {
+    .orbit-toggle { display: none; }
+}
+
+@keyframes orbit-turn {
+    to { rotate: 360deg; }
 }
 
 /* =============================================================================

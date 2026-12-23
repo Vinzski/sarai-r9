@@ -76,7 +76,7 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
 - **Options API only** — no Composition API (`<script setup>` is forbidden).
 - **`<script>` before `<template>`** in every SFC.
 - **No inline styles** except one-off values that cannot be expressed otherwise
-  (e.g. the `--rows` angle of each crop plot).
+  (e.g. each crop's `--i` position on the orbit).
 - **Layouts** — default layout is `SiteLayout` (applied automatically in `app.js`).
 - **Components** — `Link`, `Head`, `BNavbar` and `BCollapse` are registered globally.
   Unlike RPMOne, NOT every BootstrapVueNext component is: registering all of them
@@ -146,6 +146,12 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   WebP at 440, 660 and 880 px wide in `public/images/lady-sarai/`, served by
   `srcset`/`sizes`. She stands in the hero's crop rows: `.hero-art` has a negative
   bottom margin built from `--rows-gap` and `--rows-h`, so change those together.
+- **Crop orbit** (`#crops`) — Lady SARAI is the planet and the nine crops her ring.
+  Sizes are in `cqi` (the `.orbit` is a size container), so it scales as one piece.
+  The ring turns slowly (`--turn`) and each crop turns back the other way to stay
+  upright, pivoting on its token's centre. It pauses on hover and with the Pause
+  button (WCAG 2.2.2), and stands still under `prefers-reduced-motion`, where the
+  button hides. Her image there is decorative (`alt=""`); the hero describes her.
 - **Navbar height** — the bar is exactly `--nav-h` (4.75rem) tall; the `/hubs` map
   height and `scroll-padding-top` use it. Change the token, not the bar.
 
