@@ -438,9 +438,12 @@ export default {
         height: auto;
     }
     .find-map { height: 26rem; }
+    /* Stacked, the list has no map beside it to set its height: cap it so many hubs
+       don't stretch the page, and let a swipe at its end carry on scrolling the page. */
+    .find-list { max-height: 34rem; }
+    .find-list :deep(.hub-items) { overscroll-behavior: auto; }
 }
 @media (max-width: 575.98px) {
-    .find-map { height: 22rem; }
     .find-list { padding: 1rem; }
 }
 
