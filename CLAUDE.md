@@ -2,7 +2,14 @@
 
 ## Stack
 
-- **Laravel 13** (PHP 8.4, Herd) + **Inertia.js v3** + **Vue 3** (Options API)
+- **Laravel 13** + **Inertia.js v3** + **Vue 3** (Options API). PHP 8.4 locally (Herd), but
+  `composer.json` pins the platform to **PHP 8.3**, the newest Netlify builds with: keep
+  the code and every package 8.3-compatible (no property hooks, `array_find()` and the like)
+- **Hosting: static files on Netlify.** During Netlify's build (`netlify.toml`),
+  `php artisan site:export` renders each page into `dist/`; Netlify serves those files and
+  **no PHP runs on the live site**. So nothing may depend on a request at run time: no
+  forms posting to Laravel, no sessions, nothing that differs per visitor. A new page
+  needs an entry in `ExportSite::PAGES` and, unless it is `index.html`, a rewrite in `netlify.toml`
 - **No database** — sessions and cache use files, the queue is `sync`; nothing
   reads or writes a database (a test proves it)
 - **Bootstrap 5.3** + **bootstrap-vue-next** (CSS from CDN; do NOT add Bootstrap to npm)
@@ -30,8 +37,10 @@ components in use are registered (see below).
 
 ```
 app/Http/Controllers/PageController.php   # one method per page: renders it with its `meta`
+app/Console/Commands/ExportSite.php       # site:export: the whole site as static files in dist/
 routes/web.php                            # `/` (home) and `/hubs` (hubs)
 config/ziggy.php                          # only the public routes reach the browser
+netlify.toml                              # Netlify's build command, PHP/Node versions, /hubs rewrite
 
 resources/
   css/
@@ -192,11 +201,15 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
 - `PagesTest` checks each route's Inertia page and meta, the server-rendered
   title/description/Open Graph tags, and that both pages render with the
   database pointed at a missing file.
+- `ExportSiteTest` runs `site:export` and checks both pages, the copied files and its
+  refusals. It writes only under `storage/framework/testing/`, and the "refuses to
+  empty the project" cases point Laravel at a throwaway project there first: never run
+  `site:export` against the real project folder to try the guard.
 - Run with: `php artisan test`
 
 ## Git workflow
 
-- `main` — production-ready only; no direct commits.
+- `main` — production-ready only; no direct commits. Netlify deploys every push to it.
 - `dev` — all feature work happens here.
 - Commit message format: `type: short description` (e.g. `feat: add Pagadian hub`, `fix: popup heading order`).
 
@@ -211,6 +224,9 @@ php artisan test
 
 # Build assets
 npm run build
+
+# The static site, as Netlify builds it (after npm run build), into dist/
+php artisan site:export --url=<the address it will be served from>
 
 # Lint PHP
 ./vendor/bin/pint

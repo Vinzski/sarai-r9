@@ -18,6 +18,29 @@ npm run build
 
 Herd serves it at http://sarai-region9.test.
 
+## Hosting on Netlify
+
+The live site is plain files on [Netlify](https://www.netlify.com), free plan.
+Laravel runs only while Netlify builds the site: `php artisan site:export` renders
+each page to `dist/`, and Netlify serves that folder. No PHP runs on the live site.
+[`netlify.toml`](netlify.toml) holds the whole build setup.
+
+**First time**
+
+1. On Netlify: **Add new project → Import an existing project → GitHub**, and pick
+   this repository.
+2. Choose `main` as the branch to deploy. Leave the build settings as they come
+   (Netlify reads them from `netlify.toml`), then deploy.
+
+**After that**, every push to `main` updates the live site within a few minutes.
+A pull request gets a preview at its own address before it is merged.
+
+**Custom domain:** after adding one in Netlify, use **Deploys → Trigger deploy** once,
+so the pages' links and share previews use the new address.
+
+To look at the exported files yourself, run `npm run build`, then
+`php artisan site:export --url=<the address you will serve them from>`.
+
 ## Adding a hub
 
 Every hub is one object in [`resources/js/data/hubs.js`](resources/js/data/hubs.js).
@@ -46,6 +69,7 @@ The landing-page map, the `/hubs` map, both lists and the search all read from i
    appear on the left.
 4. Leave anything you don't know as `null`. Empty fields are hidden, never shown as blanks.
 5. Run `npm run build` (or keep `npm run dev` running) and check the hub on both pages.
+6. Commit it on `dev`, then merge `dev` into `main`: Netlify publishes it.
 
 `status` sets the badge: **Provisional location** (with a note that it may
 change), **Active** or **Coming soon**. The labels are in `HUB_STATUS` at the
