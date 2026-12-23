@@ -49,17 +49,18 @@ const TOOLS = [
     },
 ];
 
-// The nine priority crops. `rows` sets the angle of the plot's crop rows.
+// The nine priority crops. `rows` sets the angle of the plot's crop rows; `icon` is
+// SARAI's own crop icon (public/images/crops/, one shared crop so their sizes match).
 const CROPS = [
-    { name: 'Rice', rows: 0 },
-    { name: 'Corn', rows: 60 },
-    { name: 'Banana', rows: -30 },
-    { name: 'Coconut', rows: 90 },
-    { name: 'Coffee', rows: 30 },
-    { name: 'Cacao', rows: -60 },
-    { name: 'Sugarcane', rows: 15 },
-    { name: 'Soybean', rows: 75 },
-    { name: 'Tomato', rows: -15 },
+    { name: 'Rice', rows: 0, icon: '/images/crops/rice.png' },
+    { name: 'Corn', rows: 60, icon: '/images/crops/corn.png' },
+    { name: 'Banana', rows: -30, icon: '/images/crops/banana.png' },
+    { name: 'Coconut', rows: 90, icon: '/images/crops/coconut.png' },
+    { name: 'Coffee', rows: 30, icon: '/images/crops/coffee.png' },
+    { name: 'Cacao', rows: -60, icon: '/images/crops/cacao.png' },
+    { name: 'Sugarcane', rows: 15, icon: '/images/crops/sugarcane.png' },
+    { name: 'Soybean', rows: 75, icon: '/images/crops/soybean.png' },
+    { name: 'Tomato', rows: -15, icon: '/images/crops/tomato.png' },
 ];
 
 // How a hub helps.
@@ -253,6 +254,8 @@ export default {
                     <ul class="crop-field">
                         <li v-for="(crop, i) in crops" :key="crop.name" class="crop-plot" :style="{ '--rows': `${crop.rows}deg` }">
                             <span class="crop-index num" aria-hidden="true">{{ pad(i + 1) }}</span>
+                            <!-- Decorative: the name below already says which crop it is. -->
+                            <img class="crop-icon" :src="crop.icon" alt="" width="320" height="320" loading="lazy" decoding="async">
                             <span class="crop-name">{{ crop.name }}</span>
                         </li>
                     </ul>
@@ -546,6 +549,30 @@ export default {
         repeating-linear-gradient(var(--rows), rgba(30, 90, 52, .45) 0 2px, transparent 2px 8px),
         var(--leaf-mist);
 }
+/* A sunlit patch in the middle of the plot, so the crop icon stands clear of the rows. */
+.crop-plot::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    height: 96%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 253, 248, .9) 45%, rgba(255, 253, 248, 0));
+}
+.crop-icon {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    width: auto;
+    height: 74%;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 2px 2px rgba(20, 35, 26, .16));
+    pointer-events: none;
+}
+.crop-index,
+.crop-name { position: relative; z-index: 1; }
 .crop-index {
     align-self: flex-start;
     padding: .1rem .4rem;
@@ -567,9 +594,13 @@ export default {
     letter-spacing: -.01em;
 }
 
+/* Small plots: the icon takes the top, the name sits centred under it, no number. */
 @media (max-width: 575.98px) {
-    .crop-plot { aspect-ratio: 1; padding: .5rem; }
-    .crop-name { padding: .2rem .45rem; font-size: .875rem; }
+    .crop-plot { aspect-ratio: 1; padding: .4rem; justify-content: flex-end; }
+    .crop-plot::before { top: 38%; height: 88%; }
+    .crop-icon { top: 37%; height: 60%; }
+    .crop-index { display: none; }
+    .crop-name { align-self: center; padding: .15rem .4rem; font-size: .8125rem; }
 }
 
 /* =============================================================================
