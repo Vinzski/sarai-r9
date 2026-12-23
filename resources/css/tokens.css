@@ -121,6 +121,13 @@ h1, h2, h3 { text-wrap: balance; }
 
 ::selection { background: var(--gold-tint); color: var(--ink); }
 
+/* Page margins: 1rem on phones, 1.5rem from lg up. The lg margin also makes
+   room for .gx-lg-5 rows, whose 3rem gutter would otherwise widen the page. */
+.container-xl { --bs-gutter-x: 2rem; }
+@media (min-width: 992px) {
+    .container-xl { --bs-gutter-x: 3rem; }
+}
+
 .skip-link {
     position: absolute;
     top: .5rem;
