@@ -122,9 +122,8 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   The map element is `z-index: 0` so Leaflet's panes stay under the overlay buttons.
 - **Lazy loading** — an IntersectionObserver (400 px margin) `import()`s
   `Shared/leaflet.js`; Leaflet and its CSS are never in the first paint.
-- **Opening view** — the whole Philippines, then a fly to Region IX once the map
-  is half on screen; under `prefers-reduced-motion` it jumps. Any click or key
-  press on the map first cancels the flight.
+- **Opening view** — the whole Philippines, and it stays there until the visitor
+  moves the map: no automatic zoom. "View Region IX" (and a list click) zoom in.
 - **`gestureLock`** (landing page) — the scroll wheel zooms only after the map is
   clicked, and on touch screens one-finger dragging is off (Leaflet then sets
   `touch-action: pan-x pan-y`), so the page scrolls past; two fingers move the map.

@@ -48,8 +48,6 @@ export default {
         this.markers = new Map();   // hub id → L.Marker
         this.observers = [];
         this.timers = {};
-        this.flown = false;         // the opening flight to Region IX has run (or was skipped)
-        this.inView = false;
         this.unmounted = false;
         this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.touchLocked = this.gestureLock && window.matchMedia('(pointer: coarse)').matches;
@@ -64,12 +62,6 @@ export default {
             }
         }, { rootMargin: '400px 0px' });
 
-        // Fly from the whole country to Region IX once the map is mostly on screen.
-        const viewer = new IntersectionObserver((entries) => {
-            this.inView = entries[entries.length - 1].isIntersecting;
-            if (this.inView) this.flyIn();
-        }, { threshold: 0.5 });
-
         let frame = 0;
         const resizer = new ResizeObserver(() => {
             cancelAnimationFrame(frame);
@@ -77,9 +69,8 @@ export default {
         });
 
         loader.observe(this.$el);
-        viewer.observe(this.$el);
         resizer.observe(this.$refs.canvas);
-        this.observers.push(loader, viewer, resizer);
+        this.observers.push(loader, resizer);
     },
 
     beforeUnmount() {
@@ -146,8 +137,6 @@ export default {
             this.syncMarkers();
             map.on('resize', this.fitPopups);
 
-            // Anything the visitor does first cancels the opening flight.
-            ['pointerdown', 'keydown'].forEach((type) => canvas.addEventListener(type, this.skipFlight));
             if (this.gestureLock) {
                 canvas.addEventListener('wheel', this.onWheel, { passive: true });
                 canvas.addEventListener('click', this.unlockWheel);
@@ -156,7 +145,6 @@ export default {
                 canvas.addEventListener('touchmove', this.onTouchMove, { passive: true });
             }
 
-            if (this.inView) this.flyIn();
             if (this.selectedId) this.showHub(this.selectedId);
         },
 
@@ -273,27 +261,9 @@ export default {
         },
 
         // -- Moving the map --------------------------------------------------
-        flyIn() {
-            if (this.flown || !this.leafletMap) return;
-            this.flown = true;
-            if (this.reduceMotion) {
-                this.leafletMap.fitBounds(REGION_IX, { animate: false });
-                return;
-            }
-            // A short pause on the whole country first, so the move reads as "zooming in".
-            this.timers.flight = setTimeout(() => {
-                this.leafletMap?.flyToBounds(REGION_IX, { duration: 2.6 });
-            }, 600);
-        },
-
-        skipFlight() {
-            this.flown = true;
-            clearTimeout(this.timers.flight);
-        },
-
+        // The map opens on the whole Philippines and stays there until the visitor moves it.
         showView(bounds) {
             if (!this.leafletMap) return;
-            this.skipFlight();
             if (this.reduceMotion) this.leafletMap.fitBounds(bounds, { animate: false });
             else this.leafletMap.flyToBounds(bounds, { duration: 1.6 });
         },
@@ -306,7 +276,6 @@ export default {
             const map = this.leafletMap;
             if (!marker || !map || marker.isPopupOpen()) return;
 
-            this.skipFlight();
             this.bringIntoView();
 
             const target = marker.getLatLng();
