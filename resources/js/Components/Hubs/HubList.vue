@@ -77,8 +77,11 @@ export default {
                     <span v-if="hub.address" class="hub-item-line">
                         <i class="ri-map-pin-2-line" aria-hidden="true"></i>{{ hub.address }}
                     </span>
-                    <span v-if="hub.contact" class="hub-item-line">
-                        <i class="ri-phone-line" aria-hidden="true"></i>{{ hub.contact }}
+                    <span v-if="hub.email" class="hub-item-line">
+                        <i class="ri-mail-line" aria-hidden="true"></i>{{ hub.email }}
+                    </span>
+                    <span v-if="hub.phone" class="hub-item-line">
+                        <i class="ri-phone-line" aria-hidden="true"></i>{{ hub.phone }}
                     </span>
                     <span v-if="hub.hours" class="hub-item-line">
                         <i class="ri-time-line" aria-hidden="true"></i>{{ hub.hours }}
@@ -190,6 +193,7 @@ export default {
     font-size: .9375rem;
     color: var(--ink-soft);
     line-height: 1.45;
+    overflow-wrap: anywhere;   /* long email addresses */
 }
 .hub-item-line i { color: var(--leaf); line-height: 1.45; }
 .hub-item-note { font-size: .8125rem; color: var(--ink-faint); }

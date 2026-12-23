@@ -58,8 +58,9 @@ The landing-page map, the `/hubs` map, both lists and the search all read from i
        province: 'Province or city',       // used by the search
        lat: 7.0000,                        // decimal degrees
        lng: 122.0000,
-       status: 'upcoming',                 // 'provisional' | 'active' | 'upcoming'
-       contact: null,                      // phone or email, as text
+       status: 'upcoming',                 // 'provisional' | 'active' | 'upcoming', or null
+       email: null,                        // the hub's own email address
+       phone: null,                        // the hub's own phone or hotline, as text
        hours: null,                        // opening hours, as text
    },
    ```

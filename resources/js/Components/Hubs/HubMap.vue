@@ -230,7 +230,7 @@ export default {
         pinIcon(hub) {
             return this.L.divIcon({
                 // Replaces Leaflet's default white square (`leaflet-div-icon`).
-                className: `hub-pin hub-pin--${hub.status}`,
+                className: `hub-pin hub-pin--${hub.status || 'none'}`,
                 html: `
                     <span class="hub-pin-pulse"></span>
                     <svg class="hub-pin-shape" viewBox="0 0 40 52" aria-hidden="true" focusable="false">
@@ -248,9 +248,12 @@ export default {
         popupHtml(hub) {
             const status = hubStatus(hub);
             const h = `h${Math.min(Math.max(this.headingLevel, 2), 6)}`;
-            const line = (icon, text) => (text
-                ? `<p class="hub-popup-line"><i class="${icon}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></p>`
-                : '');
+            // `href` makes the line a link (mailto:, tel:).
+            const line = (icon, text, href = null) => {
+                if (!text) return '';
+                const content = href ? `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>` : escapeHtml(text);
+                return `<p class="hub-popup-line"><i class="${icon}" aria-hidden="true"></i><span>${content}</span></p>`;
+            };
 
             return `
                 <div class="hub-popup-body">
@@ -258,7 +261,8 @@ export default {
                     <${h} class="hub-popup-title">${escapeHtml(hub.name)}</${h}>
                     ${line('ri-building-2-line', hub.building)}
                     ${line('ri-map-pin-2-line', hub.address)}
-                    ${line('ri-phone-line', hub.contact)}
+                    ${line('ri-mail-line', hub.email, hub.email && `mailto:${hub.email}`)}
+                    ${line('ri-phone-line', hub.phone, hub.phone && `tel:${hub.phone.replace(/[^\d+]/g, '')}`)}
                     ${line('ri-time-line', hub.hours)}
                     ${status?.note ? `<p class="hub-popup-note">${escapeHtml(status.note)}</p>` : ''}
                     <a class="hub-popup-directions" href="${escapeHtml(directionsUrl(hub))}" target="_blank" rel="noopener">
@@ -587,6 +591,15 @@ export default {
     gap: .5rem;
     margin: 0 0 .3rem;
     color: var(--ink-soft);
+}
+.hub-map :deep(.hub-popup-line span) { min-width: 0; overflow-wrap: anywhere; }  /* long email addresses */
+/* At least 24 px tall to tap (WCAG 2.5.8), without moving the lines apart or overlapping. */
+.hub-map :deep(.hub-popup-line a) {
+    display: inline-block;
+    padding-block: .125rem;
+    margin-block: -.125rem;
+    color: var(--leaf);
+    text-underline-offset: 2px;
 }
 .hub-map :deep(.hub-popup-line i) { color: var(--leaf); font-size: 1rem; line-height: 1.45; }
 .hub-map :deep(.hub-popup-note) { margin: .5rem 0 0; font-size: .8125rem; color: var(--ink-faint); }
