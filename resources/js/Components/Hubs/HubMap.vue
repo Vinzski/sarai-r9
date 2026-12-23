@@ -144,6 +144,7 @@ export default {
 
             this.markerLayer = L.layerGroup().addTo(map);
             this.syncMarkers();
+            map.on('resize', this.fitPopups);
 
             // Anything the visitor does first cancels the opening flight.
             ['pointerdown', 'keydown'].forEach((type) => canvas.addEventListener(type, this.skipFlight));
@@ -160,6 +161,23 @@ export default {
         },
 
         // -- Markers ---------------------------------------------------------
+        // Popups are 300 px wide, narrower when the map is too small for that. The width is
+        // fixed: Leaflet's own measuring (white-space: nowrap) is undone by `text-wrap` on p
+        // and headings, which made every popup its narrowest.
+        popupWidths() {
+            const width = Math.max(180, Math.min(300, this.leafletMap.getSize().x - 64));
+            return { minWidth: width, maxWidth: width };
+        },
+
+        fitPopups() {
+            const widths = this.popupWidths();
+            for (const marker of this.markers.values()) {
+                const popup = marker.getPopup();
+                Object.assign(popup.options, widths);
+                if (popup.isOpen()) popup.update();
+            }
+        },
+
         syncMarkers() {
             if (!this.leafletMap) return;
             const wanted = new Set(this.hubs.map((hub) => hub.id));
@@ -187,9 +205,10 @@ export default {
 
             marker.bindPopup(() => this.popupHtml(hub), {
                 className: 'hub-popup',
-                minWidth: 240,
-                maxWidth: 300,
+                ...this.popupWidths(),
                 autoPanPadding: [24, 24],
+                // Keep the popup clear of the view buttons in the top-left corner.
+                autoPanPaddingTopLeft: [24, 64],
             });
 
             marker.on('add', () => {
@@ -539,7 +558,7 @@ export default {
     box-shadow: var(--shadow-pop);
     padding: 0;
 }
-.hub-map :deep(.hub-popup .leaflet-popup-content) { margin: 0; width: auto !important; font-size: .9375rem; line-height: 1.5; }
+.hub-map :deep(.hub-popup .leaflet-popup-content) { margin: 0; font-size: .9375rem; line-height: 1.5; }
 .hub-map :deep(.hub-popup .leaflet-popup-tip) { background: var(--paper-card); }
 .hub-map :deep(.hub-popup a.leaflet-popup-close-button) {
     top: .5rem;

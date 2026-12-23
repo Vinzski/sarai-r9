@@ -108,7 +108,12 @@ public/images/logos/   # PLACEHOLDER logos; README.md there lists the files to s
   popup clears it. Search filters both the list and the pins (`searchHubs`).
 - **Popup** — HTML built in `popupHtml()`; every value goes through `escapeHtml`.
   Empty fields are skipped. `headingLevel` sets the hub-name heading (3 on the
-  landing page, 2 on `/hubs`).
+  landing page, 2 on `/hubs`). Its width is fixed by `popupWidths()` (300 px, less
+  on a narrow map): Leaflet's own measuring fails because `text-wrap` on `p` and
+  headings overrides its `white-space: nowrap`. Opening a popup pans it clear of the
+  view buttons (`autoPanPaddingTopLeft`).
+- **Many hubs** — tried with 50: the `/hubs` list and the landing-page list scroll
+  inside their own boxes (capped at 34rem when stacked on small screens).
 - **Directions** — `directionsUrl()` opens OpenStreetMap's route planner with the
   hub as the destination and the start left blank.
 - **Attribution** — the OpenStreetMap credit must stay visible (bottom right).
