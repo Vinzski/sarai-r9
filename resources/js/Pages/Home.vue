@@ -1,6 +1,7 @@
 <script>
 import { hubs } from '@/data/hubs.js';
 import { SARAI_URL } from '@/data/site.js';
+import CropOrbit from '@/Components/Crops/CropOrbit.vue';
 import HubList from '@/Components/Hubs/HubList.vue';
 import HubMap from '@/Components/Hubs/HubMap.vue';
 import ContourLines from '@/Components/Motifs/ContourLines.vue';
@@ -96,7 +97,7 @@ const HELPS = [
 const SEARCH_FROM = 7;
 
 export default {
-    components: { ContourLines, CropRows, HubList, HubMap },
+    components: { ContourLines, CropOrbit, CropRows, HubList, HubMap },
 
     data() {
         return {
@@ -108,7 +109,6 @@ export default {
             crops: CROPS,
             helps: HELPS,
             lady: LADY_SARAI,
-            orbitPaused: false,
             saraiUrl: SARAI_URL,
         };
     },
@@ -256,43 +256,15 @@ export default {
     <!-- 5 · Priority crops -------------------------------------------------- -->
     <section id="crops" class="section crops" aria-labelledby="crops-title">
         <div class="container-xl">
-            <div class="row gx-4 gy-5 gx-lg-5 align-items-center">
-                <div class="col-lg-5">
-                    <p class="eyebrow">Priority crops</p>
-                    <h2 id="crops-title" class="section-title">Nine crops at the heart of SARAI</h2>
-                    <p class="section-lead">
-                        SARAI's tools and advisories focus on nine priority crops grown by Filipino farmers.
-                    </p>
-                </div>
-                <div class="col-lg-7">
-                    <!-- Lady SARAI is the planet; the crops are her slowly turning ring. -->
-                    <div class="orbit" :class="{ 'is-paused': orbitPaused }" :style="{ '--count': crops.length }">
-                        <div class="orbit-planet" aria-hidden="true">
-                            <ContourLines :rings="7" :seed="4" />
-                        </div>
-                        <!-- Same files as the hero, so nothing new to download. Decorative here:
-                             the hero image already describes her. -->
-                        <img class="orbit-lady" :src="lady.src" :srcset="lady.srcset" sizes="(min-width: 992px) 14rem, 36vw"
-                             :width="lady.width" :height="lady.height" alt="" loading="lazy" decoding="async">
-                        <ul class="orbit-ring">
-                            <li v-for="(crop, i) in crops" :key="crop.name" class="orbit-slot" :style="{ '--i': i }">
-                                <span class="orbit-crop">
-                                    <!-- Decorative: the name below already says which crop it is. -->
-                                    <span class="orbit-token">
-                                        <img :src="crop.icon" alt="" width="320" height="320" loading="lazy" decoding="async">
-                                    </span>
-                                    <span class="orbit-name">{{ crop.name }}</span>
-                                </span>
-                            </li>
-                        </ul>
-                    </div>
-                    <!-- Moving content needs a way to stop it (WCAG 2.2.2); hover alone misses touch. -->
-                    <button type="button" class="orbit-toggle" @click="orbitPaused = !orbitPaused">
-                        <i :class="orbitPaused ? 'ri-play-fill' : 'ri-pause-fill'" aria-hidden="true"></i>
-                        {{ orbitPaused ? 'Play' : 'Pause' }}<span class="visually-hidden"> the turning crops</span>
-                    </button>
-                </div>
+            <div class="crops-head">
+                <p class="eyebrow">Priority crops</p>
+                <h2 id="crops-title" class="section-title">Nine crops at the heart of SARAI</h2>
+                <p class="section-lead">
+                    SARAI's tools and advisories focus on nine priority crops grown by Filipino farmers.
+                </p>
             </div>
+            <!-- Lady SARAI as a planet, the crops her tilted ring, across the full width. -->
+            <CropOrbit :crops="crops" :lady="lady" />
         </div>
     </section>
 
@@ -573,136 +545,9 @@ export default {
 }
 
 /* =============================================================================
-   5 · Priority crops: Lady SARAI as a planet, the nine crops as her ring
+   5 · Priority crops (the orbit itself is Components/Crops/CropOrbit.vue)
    ========================================================================== */
-/* Everything inside is sized in cqi (1% of the orbit's width), so the whole
-   figure scales as one piece from a phone to a desktop. */
-.orbit {
-    --r: 40cqi;           /* ring radius */
-    --token: 14cqi;       /* a crop's round token */
-    --turn: 150s;         /* one full turn of the ring */
-    position: relative;
-    container-type: inline-size;
-    width: 100%;
-    max-width: 38rem;
-    aspect-ratio: 1;
-    margin-inline: auto;
-}
-
-/* The planet: a gold disc with contour lines, Lady SARAI standing in it. */
-.orbit-planet {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 54cqi;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border-radius: 50%;
-    overflow: hidden;
-    color: var(--gold-strong);
-    background: radial-gradient(circle at 34% 30%, var(--gold-mist), var(--gold-tint) 55%, #EBD49A);
-    box-shadow: inset 0 -1.2cqi 3cqi rgba(125, 90, 11, .18), 0 2cqi 5cqi rgba(20, 35, 26, .1);
-}
-.orbit-planet > * { opacity: .35; }
-.orbit-lady {
-    position: absolute;
-    left: 50%;
-    bottom: 26cqi;
-    width: auto;
-    height: 55cqi;
-    translate: -50% 0;
-    filter: drop-shadow(0 1cqi 1.2cqi rgba(20, 35, 26, .2));
-}
-
-/* The ring turns; each crop turns back the other way, so it stays upright. */
-.orbit-ring {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    animation: orbit-turn var(--turn) linear infinite;
-}
-.orbit-ring::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: calc(var(--r) * 2);
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border: 2px dashed rgba(192, 143, 23, .5);
-    border-radius: 50%;
-}
-.orbit-slot {
-    --a: calc(var(--i) * 360deg / var(--count));
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1));
-}
-.orbit-crop {
-    position: absolute;
-    translate: -50% calc(var(--token) / -2);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    /* Turn about the token's centre, which sits exactly on the ring. */
-    transform-origin: 50% calc(var(--token) / 2);
-    animation: orbit-turn var(--turn) linear infinite reverse;
-}
-.orbit-token {
-    display: grid;
-    place-items: center;
-    width: var(--token);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--paper-card);
-    box-shadow: 0 0 0 .5cqi var(--gold-tint), var(--shadow-soft);
-}
-.orbit-token img { display: block; width: 86%; height: auto; }
-.orbit-name {
-    margin-top: -1.6cqi;
-    padding: .2em .6em;
-    border-radius: var(--r-pill);
-    background: var(--leaf);
-    color: #fff;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: clamp(.75rem, 2.5cqi, 1rem);
-    line-height: 1.2;
-    letter-spacing: -.005em;
-    white-space: nowrap;
-}
-
-/* Hold still while someone is looking closely, or after Pause. */
-.orbit:hover .orbit-ring,
-.orbit:hover .orbit-crop,
-.orbit.is-paused .orbit-ring,
-.orbit.is-paused .orbit-crop { animation-play-state: paused; }
-
-.orbit-toggle {
-    display: flex;
-    align-items: center;
-    gap: .35rem;
-    margin: .75rem auto 0;
-    padding: .35rem .85rem;
-    border: 1px solid var(--hairline-firm);
-    border-radius: var(--r-pill);
-    background: var(--paper-card);
-    color: var(--ink-soft);
-    font-size: .8125rem;
-    font-weight: 600;
-}
-.orbit-toggle:hover { color: var(--ink); border-color: var(--leaf); }
-/* Nothing turns under reduced motion, so there is nothing to pause. */
-@media (prefers-reduced-motion: reduce) {
-    .orbit-toggle { display: none; }
-}
-
-@keyframes orbit-turn {
-    to { rotate: 360deg; }
-}
+.crops-head { max-width: 40rem; margin-bottom: clamp(1rem, 3vw, 2.5rem); }
 
 /* =============================================================================
    6 · How a hub helps
