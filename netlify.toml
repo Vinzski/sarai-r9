@@ -1,0 +1,40 @@
+# Netlify builds the site from this repository and serves it as static files.
+# Laravel runs only during the build: `php artisan site:export` renders each page
+# into dist/ (see app/Console/Commands/ExportSite.php). No PHP runs on the live site.
+#
+# Netlify installs the npm packages itself before the command below runs.
+
+[build]
+  publish = "dist"
+  # $URL is the site's main address (the custom domain once there is one).
+  command = "composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && npm run build && php artisan site:export --url=\"$URL\""
+
+[build.environment]
+  # Netlify offers PHP up to 8.3; composer.json pins its platform to 8.3 to match.
+  PHP_VERSION = "8.3"
+  NODE_VERSION = "24"
+  # There is no .env on Netlify: these replace the ones the pages need.
+  APP_NAME = "SARAI Region IX"
+  APP_ENV = "production"
+  APP_DEBUG = "false"
+
+# Previews of pull requests and other branches live at their own address, so their
+# links and share tags must point there, not at the main site.
+[context.deploy-preview]
+  command = "composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && npm run build && php artisan site:export --url=\"$DEPLOY_PRIME_URL\""
+
+[context.branch-deploy]
+  command = "composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader && npm run build && php artisan site:export --url=\"$DEPLOY_PRIME_URL\""
+
+# The hub map is written to hubs.html; serve it at /hubs (and /hubs/) whatever the
+# "Pretty URLs" setting is.
+[[redirects]]
+  from = "/hubs"
+  to = "/hubs.html"
+  status = 200
+
+# Built files carry a content hash in their name, so they never change: cache them for a year.
+[[headers]]
+  for = "/build/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
