@@ -12,10 +12,17 @@ export const sectionLinks = [
     { id: 'how-hubs-help', label: 'How hubs help' },
 ];
 
-// Logos are placeholders until the official files are supplied
-// (see public/images/logos/README.md). Swap a file, keep its name.
-export const brandLogo = '/images/logos/sarai.svg';
+// The official Project SARAI CeNTRO Zamboanga Peninsula logo, trimmed to its edges.
+// width and height are the file's own pixels; CSS sets the size shown.
+export const brandLogo = {
+    src: '/images/logos/sarai.png',
+    alt: 'Project SARAI CeNTRO Zamboanga Peninsula',
+    width: 313,
+    height: 240,
+};
 
+// Partner logos are placeholders until the official files are supplied
+// (see public/images/logos/README.md). Swap a file, keep its name.
 export const partners = [
     {
         name: 'DOST Region IX',

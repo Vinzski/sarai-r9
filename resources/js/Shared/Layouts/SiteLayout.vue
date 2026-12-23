@@ -56,11 +56,8 @@ export default {
     <header class="sticky-top">
         <BNavbar toggleable="lg" container="xl" class="site-nav" aria-label="Main">
             <Link :href="route('home')" class="navbar-brand site-brand">
-                <span class="logo-tile site-brand-logo"><img :src="brandLogo" alt="" width="36" height="36"></span>
-                <span class="site-brand-text">
-                    <span class="site-brand-name">SARAI Region IX</span>
-                    <span class="site-brand-sub">DOST Zamboanga Peninsula</span>
-                </span>
+                <img class="site-brand-logo" :src="brandLogo.src" :alt="brandLogo.alt"
+                     :width="brandLogo.width" :height="brandLogo.height" fetchpriority="high">
             </Link>
 
             <button type="button" class="navbar-toggler site-nav-toggle" aria-controls="site-nav-links"
@@ -95,7 +92,11 @@ export default {
         <div class="container-xl">
             <div class="row gx-4 gy-5">
                 <div class="col-lg-5">
-                    <p class="footer-title">SARAI Region IX</p>
+                    <!-- On a light tile: the logo's dark green line would vanish on the footer. -->
+                    <div class="footer-logo">
+                        <img :src="brandLogo.src" :alt="brandLogo.alt" :width="brandLogo.width"
+                             :height="brandLogo.height" loading="lazy">
+                    </div>
                     <p class="footer-text">
                         Project SARAI in Zamboanga Peninsula, brought to the region by the
                         Department of Science and Technology Region IX.
@@ -134,7 +135,10 @@ export default {
 
 <style scoped>
 /* -- Navbar --------------------------------------------------------------- */
+/* Exactly --nav-h tall (the /hubs map and scroll offsets use it): no bar padding,
+   the logo and its link padding centred inside. */
 .site-nav {
+    --bs-navbar-padding-y: 0;
     min-height: var(--nav-h);
     background: rgba(247, 243, 234, .94);
     border-bottom: 1px solid var(--hairline);
@@ -144,20 +148,11 @@ export default {
 .site-brand {
     display: flex;
     align-items: center;
-    gap: .7rem;
     margin-right: 1rem;
-    color: var(--ink);
+    padding-block: .375rem;
+    border-radius: var(--r-sm);
 }
-.site-brand:hover { color: var(--ink); }
-.site-brand-logo { width: 2.5rem; height: 2.5rem; box-shadow: 0 0 0 1px var(--hairline); }
-.site-brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.site-brand-name {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 1.125rem;
-    letter-spacing: -.02em;
-}
-.site-brand-sub { font-size: .75rem; color: var(--ink-soft); letter-spacing: .01em; }
+.site-brand-logo { display: block; width: auto; height: 3.25rem; }
 
 .site-nav-toggle {
     border: 1px solid var(--hairline-firm);
@@ -195,14 +190,14 @@ main:focus { outline: none; }
 .site-footer a { color: var(--on-dark); }
 .site-footer .arrow-link { color: var(--gold); }
 
-.footer-title {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 1.5rem;
-    letter-spacing: -.02em;
-    color: var(--on-dark);
-    margin-bottom: .75rem;
+.footer-logo {
+    display: inline-block;
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--r-lg);
+    background: var(--paper);
 }
+.footer-logo img { display: block; width: auto; height: 6rem; }
 .footer-text { max-width: 26rem; }
 
 .footer-heading {

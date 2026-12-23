@@ -54,7 +54,7 @@ resources/
   views/
     app.blade.php  # Inertia root: CDN links, server-rendered title/description/Open Graph tags
 
-public/images/logos/   # PLACEHOLDER logos; README.md there lists the files to supply
+public/images/logos/   # sarai.png (official) + PLACEHOLDER partner logos; README.md lists what to supply
 ```
 
 ---
@@ -130,8 +130,13 @@ public/images/logos/   # PLACEHOLDER logos; README.md there lists the files to s
   Don't use a gutter wider than the container's padding at that breakpoint.
 - Motion is restrained and every animation stops under `prefers-reduced-motion`
   (global rule at the end of `tokens.css`).
-- **Logos** — never recreate an official logo. The files in `public/images/logos/`
-  are marked placeholders, referenced from `data/site.js`.
+- **Logos** — never recreate or redraw an official logo. `sarai.png` (Project SARAI
+  CeNTRO Zamboanga Peninsula) is the official file and the site's main logo: navbar
+  and footer, via `brandLogo` in `data/site.js`. On the dark footer it sits on a light
+  tile, since its dark green line would vanish there. The partner logos are still
+  marked placeholders.
+- **Navbar height** — the bar is exactly `--nav-h` (4.75rem) tall; the `/hubs` map
+  height and `scroll-padding-top` use it. Change the token, not the bar.
 
 ## Testing
 
