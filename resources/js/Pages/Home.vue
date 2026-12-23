@@ -61,17 +61,18 @@ const TOOLS = [
 ];
 
 // The nine priority crops, in their order around Lady SARAI. `icon` is SARAI's own
-// crop icon (public/images/crops/, one shared crop so their sizes match).
+// crop icon (public/images/crops/, one shared crop so their sizes match); `tint` its
+// colour in tokens.css.
 const CROPS = [
-    { name: 'Rice', icon: '/images/crops/rice.png' },
-    { name: 'Corn', icon: '/images/crops/corn.png' },
-    { name: 'Banana', icon: '/images/crops/banana.png' },
-    { name: 'Coconut', icon: '/images/crops/coconut.png' },
-    { name: 'Coffee', icon: '/images/crops/coffee.png' },
-    { name: 'Cacao', icon: '/images/crops/cacao.png' },
-    { name: 'Sugarcane', icon: '/images/crops/sugarcane.png' },
-    { name: 'Soybean', icon: '/images/crops/soybean.png' },
-    { name: 'Tomato', icon: '/images/crops/tomato.png' },
+    { name: 'Rice', icon: '/images/crops/rice.png', tint: 'var(--crop-rice)' },
+    { name: 'Corn', icon: '/images/crops/corn.png', tint: 'var(--crop-corn)' },
+    { name: 'Banana', icon: '/images/crops/banana.png', tint: 'var(--crop-banana)' },
+    { name: 'Coconut', icon: '/images/crops/coconut.png', tint: 'var(--crop-coconut)' },
+    { name: 'Coffee', icon: '/images/crops/coffee.png', tint: 'var(--crop-coffee)' },
+    { name: 'Cacao', icon: '/images/crops/cacao.png', tint: 'var(--crop-cacao)' },
+    { name: 'Sugarcane', icon: '/images/crops/sugarcane.png', tint: 'var(--crop-sugarcane)' },
+    { name: 'Soybean', icon: '/images/crops/soybean.png', tint: 'var(--crop-soybean)' },
+    { name: 'Tomato', icon: '/images/crops/tomato.png', tint: 'var(--crop-tomato)' },
 ];
 
 // How a hub helps.

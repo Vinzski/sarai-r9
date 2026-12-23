@@ -27,6 +27,18 @@
     --gold-tint:   #F4E6BF;
     --gold-mist:   #FAF3DF;
 
+    /* -- Crop tints: each priority crop's own colour, for washes and rings,
+          never for text (Components/Crops/CropOrbit.vue) ------------------- */
+    --crop-rice:      #D9A62A;
+    --crop-corn:      #9BC23C;
+    --crop-banana:    #F2C12E;
+    --crop-coconut:   #9C7A5B;
+    --crop-coffee:    #7A5236;
+    --crop-cacao:     #B0583A;
+    --crop-sugarcane: #5FA36F;
+    --crop-soybean:   #8AA84E;
+    --crop-tomato:    #E4593B;
+
     /* -- Paper and ink ----------------------------------------------------- */
     --paper:       #F7F3EA;
     --paper-deep:  #EFE8D8;

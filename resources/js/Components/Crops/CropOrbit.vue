@@ -1,20 +1,18 @@
 <script>
-import ContourLines from '@/Components/Motifs/ContourLines.vue';
-
 // One full turn of the ring, in seconds.
 const TURN = 70;
+// One rise and fall of a crop's gentle float, in seconds.
+const BOB = 4.5;
 // Where the ring starts (and stays, under reduced motion): the first crop at the front.
 const START = Math.PI / 2;
 
-// Lady SARAI as a planet with a tilted, Saturn-style ring of crops. On the near half
+// Lady SARAI with a tilted ring of crops turning around her. On the near half
 // of the ring the crops pass in front of her and grow; on the far half they pass
 // behind her and shrink. CSS sets the ring's size and tilt (--rx, --ry); a small
 // requestAnimationFrame loop sets each crop's place on it (--cos, --sin) and depth.
 export default {
-    components: { ContourLines },
-
     props: {
-        // [{ name, icon }]
+        // [{ name, icon, tint }]: tint is a CSS colour for the crop's token
         crops: { type: Array, required: true },
         // { src, srcset, width, height } — her image here is decorative.
         lady: { type: Object, required: true },
@@ -30,6 +28,7 @@ export default {
         // Not reactive: animation state and DOM handles.
         this.els = [];
         this.angle = START;
+        this.time = 0; // seconds the ring has been moving, for the float
         this.raf = null;
         this.last = 0;
         this.inView = false;
@@ -90,6 +89,7 @@ export default {
         tick(now) {
             const dt = Math.min(now - this.last, 100) / 1000; // no jump after a background tab
             this.last = now;
+            this.time += dt;
             // Decreasing: the near side of the ring moves left to right.
             this.angle = (this.angle - (dt * 2 * Math.PI) / TURN) % (2 * Math.PI);
             this.place();
@@ -103,6 +103,9 @@ export default {
                 const sin = Math.sin(a);
                 el.style.setProperty('--cos', Math.cos(a).toFixed(4));
                 el.style.setProperty('--sin', sin.toFixed(4));
+                // Each crop floats up and down a little, a step behind the one before it: a slow
+                // wave round the ring. Neighbours move nearly together, so they never close in.
+                el.style.setProperty('--bob', Math.sin((this.time * 2 * Math.PI) / BOB - i * .7).toFixed(4));
                 // Near half (sin > 0): above Lady SARAI (z 50). Far half: below her.
                 // Within each half, nearer crops stack over farther ones.
                 el.style.zIndex = sin >= 0 ? 70 + Math.round(sin * 9) : 30 + Math.round((sin + 1) * 9);
@@ -115,19 +118,15 @@ export default {
 <template>
     <div class="orbit-frame">
         <div ref="stage" class="orbit" @pointerenter="hover($event, true)" @pointerleave="hover($event, false)">
-            <div class="orbit-planet" aria-hidden="true">
-                <ContourLines :rings="7" :seed="4" />
-            </div>
-            <div class="orbit-ring orbit-ring--back" aria-hidden="true"></div>
             <!-- Same files as the hero, so nothing new to download. Decorative here:
                  the hero image already describes her. -->
             <img class="orbit-lady" :src="lady.src" :srcset="lady.srcset"
                  sizes="(min-width: 900px) 27vw, (min-width: 560px) 40vw, 60vw"
                  :width="lady.width" :height="lady.height" alt="" loading="lazy" decoding="async">
-            <div class="orbit-ring orbit-ring--front" aria-hidden="true"></div>
 
             <ul class="orbit-crops">
-                <li v-for="(crop, i) in crops" :key="crop.name" :ref="(el) => setEl(el, i)" class="orbit-crop">
+                <li v-for="(crop, i) in crops" :key="crop.name" :ref="(el) => setEl(el, i)" class="orbit-crop"
+                    :style="{ '--tint': crop.tint }">
                     <!-- Decorative: the name already says which crop it is. -->
                     <span class="orbit-token">
                         <img :src="crop.icon" alt="" width="320" height="320" loading="lazy" decoding="async">
@@ -153,69 +152,57 @@ export default {
 .orbit {
     --lady-top: 3cqi;
     --lady-h: 46cqi;
-    --planet: 40cqi;
     --rx: 42cqi;          /* the ring's half-width */
     --ry: 9.5cqi;         /* its half-height: the tilt */
     --cy: calc(var(--lady-top) + var(--lady-h) * .53);   /* ring centre, at her hips */
-    --token: 8cqi;
+    --token: 10cqi;
+    --float: .9cqi;       /* how far a crop rises and falls */
     --name: clamp(.8125rem, 1.35cqi, 1.0625rem);
+    --feet: calc(var(--lady-top) + var(--lady-h) * .99);
     position: relative;
     isolation: isolate;   /* the layers below stack only against each other */
-    height: calc(var(--lady-top) + var(--lady-h) + 3cqi);
+    height: calc(var(--feet) + var(--ry) * .8);
 }
 @container (max-width: 900px) {
-    .orbit { --lady-h: 64cqi; --planet: 56cqi; --rx: 43cqi; --ry: 12cqi; --token: 11.5cqi; --name: clamp(.75rem, 2cqi, 1rem); }
+    .orbit { --lady-h: 64cqi; --rx: 43cqi; --ry: 13cqi; --token: 14cqi; --name: clamp(.75rem, 2cqi, 1rem); }
 }
 @container (max-width: 560px) {
     /* Steeper tilt: the big tokens need the room to clear each other at the ends. */
-    .orbit { --lady-h: 96cqi; --planet: 82cqi; --rx: 40cqi; --ry: 18cqi; --token: 16cqi; --name: .75rem; }
+    .orbit { --lady-h: 96cqi; --rx: 40cqi; --ry: 20cqi; --token: 18cqi; --float: 1.4cqi; --name: .75rem; }
 }
 
-/* Layers, back to front: planet 0, far ring 10, far crops 30–39, Lady SARAI 50,
-   near ring 60, near crops 70–79. */
-.orbit-planet {
-    position: absolute;
-    z-index: 0;
-    left: 50%;
-    top: var(--cy);
-    width: var(--planet);
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border-radius: 50%;
-    overflow: hidden;
-    color: var(--gold-strong);
-    background: radial-gradient(circle at 34% 30%, var(--gold-mist), var(--gold-tint) 55%, #EBD49A);
-    box-shadow: inset 0 -1cqi 3cqi rgba(125, 90, 11, .16);
-}
-.orbit-planet > * { opacity: .35; }
+/* Layers, back to front: light and ground 0–1, far crops 30–39, Lady SARAI 50,
+   near crops 70–79. */
 
-/* The ring: a faint gold band with a dashed line where the crops ride. Two copies,
-   cut in half: the far half behind her, the near half across her skirt. */
-.orbit-ring {
-    position: absolute;
-    left: 50%;
-    top: var(--cy);
-    width: calc(var(--rx) * 2.24);
-    height: calc(var(--ry) * 2.24);
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, transparent 72%, rgba(217, 166, 42, .1) 74%,
-        rgba(217, 166, 42, .24) 87%, rgba(217, 166, 42, .1) 98%, transparent 100%);
-    pointer-events: none;
-}
-.orbit-ring::after {
+/* Warm light behind her, and a patch of green ground under her, tilted like the ring. */
+.orbit::before {
     content: '';
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: calc(100% / 1.12);
-    height: calc(100% / 1.12);
-    translate: -50% -50%;
-    border: 1.5px dashed rgba(192, 143, 23, .6);
-    border-radius: 50%;
+    z-index: 0;
+    inset: 0;
+    background:
+        radial-gradient(calc(var(--lady-h) * .62) calc(var(--lady-h) * .5)
+            at 50% calc(var(--lady-top) + var(--lady-h) * .4), var(--gold-tint),
+            color-mix(in srgb, var(--gold-tint) 70%, transparent) 40%, transparent),
+        radial-gradient(calc(var(--rx) * .9) calc(var(--ry) * .7)
+            at 50% var(--feet), var(--leaf-tint),
+            color-mix(in srgb, var(--leaf-tint) 75%, transparent) 45%, transparent);
+    pointer-events: none;
 }
-.orbit-ring--back { z-index: 10; clip-path: inset(0 0 50% 0); }
-.orbit-ring--front { z-index: 60; clip-path: inset(50% 0 0 0); }
+/* Her shadow, where her feet meet the ground. */
+.orbit::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: calc(50% - var(--lady-h) * .08);
+    top: var(--feet);
+    width: calc(var(--lady-h) * .34);
+    height: calc(var(--lady-h) * .05);
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(20, 35, 26, .26), rgba(20, 35, 26, 0));
+    pointer-events: none;
+}
 
 .orbit-lady {
     position: absolute;
@@ -231,27 +218,30 @@ export default {
 
 .orbit-crops { margin: 0; padding: 0; list-style: none; }   /* no stacking context of its own */
 
-/* Each crop sits with its token's centre on the ring, scaled from 68% (far) to 100% (near). */
+/* Each crop sits with its token's centre on the ring (give or take its float),
+   scaled from 68% (far) to 100% (near). */
 .orbit-crop {
     --cos: 0;
     --sin: 1;
+    --bob: 0;
     position: absolute;
     left: 50%;
     top: var(--cy);
     width: var(--token);
     transform:
         translate(-50%, -50%)
-        translate(calc(var(--rx) * var(--cos)), calc(var(--ry) * var(--sin)))
+        translate(calc(var(--rx) * var(--cos)), calc(var(--ry) * var(--sin) + var(--float) * var(--bob)))
         scale(calc(.68 + .16 * (1 + var(--sin))));
     will-change: transform;
 }
+/* Each token is washed in its crop's own colour (--tint, from the crop list). */
 .orbit-token {
     display: grid;
     place-items: center;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--paper-card);
-    box-shadow: 0 0 0 .35cqi var(--gold-tint), var(--shadow-soft);
+    background: color-mix(in srgb, var(--tint, var(--gold)) 14%, var(--paper-card));
+    box-shadow: 0 0 0 .45cqi color-mix(in srgb, var(--tint, var(--gold)) 45%, var(--paper-card)), var(--shadow-soft);
 }
 .orbit-token img { display: block; width: 86%; height: auto; }
 /* The name rides above its token. Near the ends of the ring a far crop sits just

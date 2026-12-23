@@ -147,21 +147,24 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   WebP at 440, 660 and 880 px wide in `public/images/lady-sarai/`, served by
   `srcset`/`sizes`. She stands in the hero's crop rows: `.hero-art` has a negative
   bottom margin built from `--rows-gap` and `--rows-h`, so change those together.
-- **Crop ring** (`#crops`, `Components/Crops/CropOrbit.vue`) — Lady SARAI is the planet
-  and the nine crops a tilted, Saturn-style ring across the full section width.
+- **Crop ring** (`#crops`, `Components/Crops/CropOrbit.vue`) — the nine crops turn
+  around Lady SARAI on a tilted ring across the full section width. No ring or planet
+  is drawn: only warm light behind her and a patch of green ground under her feet.
   - Sizes are in `cqi` (`.orbit-frame` is a size container), so the scene scales as one
     piece; three `@container` tiers (wide, ≤900 px, ≤560 px) change its proportions.
     `--rx`/`--ry` are the ring's half-width and half-height: `--ry` is the tilt.
-  - A `requestAnimationFrame` loop sets each crop's `--cos`/`--sin` and z-index; CSS
-    turns them into position and size (68 % far, 100 % near). It runs only while the
-    ring is on screen (IntersectionObserver), one turn per `TURN` seconds.
-  - Depth is z-index inside `.orbit` (`isolation: isolate`): planet 0, far half of the
-    ring 10, far crops 30–39, Lady SARAI 50, near half of the ring 60, near crops 70–79.
-    The ring is drawn twice, each copy cut to one half with `clip-path`.
+  - A `requestAnimationFrame` loop sets each crop's `--cos`/`--sin`, its float
+    (`--bob`, a slow wave round the ring) and z-index; CSS turns them into position and
+    size (68 % far, 100 % near). It runs only while the ring is on screen
+    (IntersectionObserver), one turn per `TURN` seconds.
+  - Depth is z-index inside `.orbit` (`isolation: isolate`): light and ground 0–1, far
+    crops 30–39, Lady SARAI 50, near crops 70–79.
+  - Each token is washed in its crop's colour: `tint` in `CROPS` (Home.vue), one of the
+    `--crop-*` tokens in `tokens.css`. Those are for washes and rings, never text.
   - Names sit **above** their tokens: near the ends of the ring a far crop sits just
-    above a near one, and a name below would vanish under it. On phones the tilt is
-    steeper (`--ry: 18cqi`) so the big tokens clear each other. Check both after
-    changing sizes: no name may hide behind another crop.
+    above a near one, and a name below would vanish under it. Tablets and phones get
+    a steeper tilt so the big tokens clear each other. Check after changing sizes,
+    tilt or float: no name or icon may hide behind another crop.
   - It pauses while a mouse rests on it and with the Pause button (WCAG 2.2.2), and
     stands still under `prefers-reduced-motion`, where the button hides. Her image
     there is decorative (`alt=""`); the hero describes her.
