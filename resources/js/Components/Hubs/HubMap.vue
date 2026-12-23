@@ -24,6 +24,8 @@ export default {
         // scroll wheel zooms only after a click, and on touch screens one finger
         // scrolls the page while two fingers move the map.
         gestureLock: { type: Boolean, default: false },
+        // Level of the popup's hub-name heading, to fit the page's outline.
+        headingLevel: { type: Number, default: 3 },
     },
 
     emits: ['select'],
@@ -226,6 +228,7 @@ export default {
 
         popupHtml(hub) {
             const status = hubStatus(hub);
+            const h = `h${Math.min(Math.max(this.headingLevel, 2), 6)}`;
             const line = (icon, text) => (text
                 ? `<p class="hub-popup-line"><i class="${icon}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></p>`
                 : '');
@@ -233,7 +236,7 @@ export default {
             return `
                 <div class="hub-popup-body">
                     ${status ? `<span class="status-badge status-badge--${escapeHtml(hub.status)}">${escapeHtml(status.label)}</span>` : ''}
-                    <h3 class="hub-popup-title">${escapeHtml(hub.name)}</h3>
+                    <${h} class="hub-popup-title">${escapeHtml(hub.name)}</${h}>
                     ${line('ri-building-2-line', hub.building)}
                     ${line('ri-map-pin-2-line', hub.address)}
                     ${line('ri-phone-line', hub.contact)}

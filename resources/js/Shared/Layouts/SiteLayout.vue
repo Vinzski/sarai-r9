@@ -52,24 +52,25 @@ export default {
 
     <a class="skip-link" href="#main">Skip to main content</a>
 
-    <BNavbar tag="header" toggleable="lg" sticky="top" container="xl" class="site-nav">
-        <Link :href="route('home')" class="navbar-brand site-brand">
-            <span class="logo-tile site-brand-logo"><img :src="brandLogo" alt="" width="36" height="36"></span>
-            <span class="site-brand-text">
-                <span class="site-brand-name">SARAI Region IX</span>
-                <span class="site-brand-sub">DOST Zamboanga Peninsula</span>
-            </span>
-        </Link>
+    <!-- The header is the banner landmark; BNavbar renders the <nav> inside it. -->
+    <header class="sticky-top">
+        <BNavbar toggleable="lg" container="xl" class="site-nav" aria-label="Main">
+            <Link :href="route('home')" class="navbar-brand site-brand">
+                <span class="logo-tile site-brand-logo"><img :src="brandLogo" alt="" width="36" height="36"></span>
+                <span class="site-brand-text">
+                    <span class="site-brand-name">SARAI Region IX</span>
+                    <span class="site-brand-sub">DOST Zamboanga Peninsula</span>
+                </span>
+            </Link>
 
-        <button type="button" class="navbar-toggler site-nav-toggle" aria-controls="site-nav-links"
-                :aria-expanded="navOpen ? 'true' : 'false'" @click="navOpen = !navOpen">
-            <i :class="navOpen ? 'ri-close-line' : 'ri-menu-line'" aria-hidden="true"></i>
-            <span class="visually-hidden">{{ navOpen ? 'Close menu' : 'Open menu' }}</span>
-        </button>
+            <button type="button" class="navbar-toggler site-nav-toggle" aria-controls="site-nav-links"
+                    :aria-expanded="navOpen ? 'true' : 'false'" @click="navOpen = !navOpen">
+                <i :class="navOpen ? 'ri-close-line' : 'ri-menu-line'" aria-hidden="true"></i>
+                <span class="visually-hidden">{{ navOpen ? 'Close menu' : 'Open menu' }}</span>
+            </button>
 
-        <BCollapse id="site-nav-links" v-model="navOpen" is-nav>
-            <nav aria-label="Main" class="ms-lg-auto">
-                <ul class="navbar-nav align-items-lg-center gap-lg-1">
+            <BCollapse id="site-nav-links" v-model="navOpen" is-nav>
+                <ul class="navbar-nav ms-lg-auto align-items-lg-center gap-lg-1">
                     <li v-for="link in sectionLinks" :key="link.id" class="nav-item">
                         <component :is="sectionLinkTag()" class="nav-link" :href="sectionHref(link.id)"
                                    @click="navOpen = false">
@@ -82,9 +83,9 @@ export default {
                         </Link>
                     </li>
                 </ul>
-            </nav>
-        </BCollapse>
-    </BNavbar>
+            </BCollapse>
+        </BNavbar>
+    </header>
 
     <main id="main" tabindex="-1">
         <slot />

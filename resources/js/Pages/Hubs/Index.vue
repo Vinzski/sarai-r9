@@ -46,7 +46,7 @@ export default {
         </section>
 
         <div class="hubs-map">
-            <HubMap :hubs="visibleHubs" :selected-id="selectedId" @select="selectedId = $event" />
+            <HubMap :hubs="visibleHubs" :selected-id="selectedId" :heading-level="2" @select="selectedId = $event" />
         </div>
     </div>
 </template>
