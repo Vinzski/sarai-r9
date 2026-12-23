@@ -53,7 +53,6 @@ bottom of the same file.
 
 ## Files to supply
 
-The SARAI logo is in place (`public/images/logos/sarai.png`). The partner logos
-are still marked placeholders. The list is in
-[`public/images/logos/README.md`](public/images/logos/README.md), along with the
-optional link-preview picture, `public/images/og-image.png`.
+All logos are in place: the SARAI logo and the three partner logos, listed in
+[`public/images/logos/README.md`](public/images/logos/README.md). Still optional:
+the link-preview picture, `public/images/og-image.png` (same README).

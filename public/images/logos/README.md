@@ -1,28 +1,23 @@
 # Logos
 
-`sarai.png` is the official **Project SARAI CeNTRO Zamboanga Peninsula** logo,
-supplied by DOST Region IX and trimmed to its edges (313 × 240, transparent
-background). It is the site's main logo: in the navbar (52 px tall) and in the
-footer (96 px tall, on a light tile). Its path, alt text and size are in
-`brandLogo` in `resources/js/data/site.js`.
+All logos here are official files supplied for this site, trimmed to their
+edges, with transparent backgrounds. They sit straight on the light footer, with no
+tiles. The site never recreates, redraws or recolours a logo:
+to change one, replace the file with a new official one.
 
-## Still to supply
+| File | Logo | Size | Where it shows |
+|---|---|---|---|
+| `sarai.png` | Project SARAI CeNTRO Zamboanga Peninsula | 313 × 240 | Navbar (52 px tall) and footer (96 px tall) |
+| `dost-region-ix.png` | DOST Zamboanga Peninsula, full name beside the DOST mark | 1138 × 145 | Footer, on its own, 416 px wide (shrinks on phones) |
+| `dost-pcaarrd.png` | Supplied as DOST-PCAARRD's logo; the file is the DOST mark | 192 × 192 | Footer, beside "DOST-PCAARRD" (64 px) |
+| `uplb.png` | University of the Philippines seal | 192 × 192 | Footer, beside "UPLB" (64 px) |
 
-The partner logos are **placeholders**: a dashed box marked "PLACEHOLDER". The
-site does not recreate any official logo. Replace each file with the official one
-and keep the same file name.
+Paths, sizes and alt text are in `resources/js/data/site.js`: `brandLogo` for the
+SARAI logo, `partners` for the rest. A partner logo that spells out the partner's
+full name is marked `wordmark: true` and shown without the name beside it.
 
-| File | Logo | Where it shows |
-|---|---|---|
-| `dost-region-ix.svg` | DOST Region IX | Footer (56 × 56) |
-| `dost-pcaarrd.svg` | DOST-PCAARRD | Footer (56 × 56) |
-| `uplb.svg` | UPLB | Footer (56 × 56) |
-
-The partner logos sit on a white rounded tile, so a logo with a transparent
-background works. The tile is square; a wide logo is scaled to fit.
-
-If you only have PNG files, drop them in and change the paths in `partners` in
-`resources/js/data/site.js`.
+The square partner logos are saved at 192 px, three times the size they are shown,
+so they stay sharp on high-density phone screens.
 
 ## Also optional
 

@@ -88,15 +88,14 @@ export default {
         <slot />
     </main>
 
+    <!-- Light, so every logo shows as designed: no tiles, no recolouring. Only the
+         thin base strip is dark. -->
     <footer class="site-footer">
-        <div class="container-xl">
+        <div class="container-xl footer-main">
             <div class="row gx-4 gy-5">
                 <div class="col-lg-5">
-                    <!-- On a light tile: the logo's dark green line would vanish on the footer. -->
-                    <div class="footer-logo">
-                        <img :src="brandLogo.src" :alt="brandLogo.alt" :width="brandLogo.width"
-                             :height="brandLogo.height" loading="lazy">
-                    </div>
+                    <img class="footer-logo" :src="brandLogo.src" :alt="brandLogo.alt"
+                         :width="brandLogo.width" :height="brandLogo.height" loading="lazy">
                     <p class="footer-text">
                         Project SARAI in Zamboanga Peninsula, brought to the region by the
                         Department of Science and Technology Region IX.
@@ -112,19 +111,27 @@ export default {
                     <h2 class="footer-heading">Brought to you by</h2>
                     <ul class="partner-list">
                         <li v-for="partner in partners" :key="partner.name" class="partner">
-                            <span class="logo-tile partner-logo">
-                                <img :src="partner.logo" :alt="partner.name" width="56" height="56" loading="lazy">
-                            </span>
-                            <span>
-                                <span class="partner-name">{{ partner.name }}</span>
-                                <span class="partner-full">{{ partner.full }}</span>
-                            </span>
+                            <!-- A wordmark already spells the full name: it stands alone, and its
+                                 alt text says it. A mark sits beside its name, so it needs none. -->
+                            <img v-if="partner.wordmark" class="partner-logo partner-logo--wordmark"
+                                 :src="partner.logo" :alt="partner.full" :width="partner.width"
+                                 :height="partner.height" loading="lazy">
+                            <template v-else>
+                                <img class="partner-logo" :src="partner.logo" alt="" :width="partner.width"
+                                     :height="partner.height" loading="lazy">
+                                <span>
+                                    <span class="partner-name">{{ partner.name }}</span>
+                                    <span class="partner-full">{{ partner.full }}</span>
+                                </span>
+                            </template>
                         </li>
                     </ul>
                 </div>
             </div>
+        </div>
 
-            <div class="footer-base">
+        <div class="footer-base">
+            <div class="container-xl footer-base-row">
                 <span>© {{ year }} DOST Region IX</span>
                 <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
                 <Link :href="route('hubs')">Hub map</Link>
@@ -181,23 +188,17 @@ export default {
 main:focus { outline: none; }
 
 /* -- Footer --------------------------------------------------------------- */
+/* The logos are made for a light ground, so the footer is light: they sit on the
+   page's own colour, with no tiles. Only the base strip is dark. */
 .site-footer {
-    background: var(--leaf-night);
-    color: var(--on-dark-soft);
-    padding: 4.5rem 0 2rem;
+    background: var(--paper);
+    border-top: 1px solid var(--hairline);
+    color: var(--ink-soft);
     font-size: .9375rem;
 }
-.site-footer a { color: var(--on-dark); }
-.site-footer .arrow-link { color: var(--gold); }
+.footer-main { padding-block: 4.5rem 3.5rem; }
 
-.footer-logo {
-    display: inline-block;
-    margin-bottom: 1.25rem;
-    padding: 1rem 1.25rem;
-    border-radius: var(--r-lg);
-    background: var(--paper);
-}
-.footer-logo img { display: block; width: auto; height: 6rem; }
+.footer-logo { display: block; width: auto; height: 6rem; margin-bottom: 1.5rem; }
 .footer-text { max-width: 26rem; }
 
 .footer-heading {
@@ -206,8 +207,8 @@ main:focus { outline: none; }
     font-weight: 700;
     letter-spacing: .12em;
     text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1.25rem;
+    color: var(--gold-ink);   /* 5.7:1 on paper */
+    margin-bottom: 1.5rem;
 }
 
 .partner-list {
@@ -215,20 +216,25 @@ main:focus { outline: none; }
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 1.25rem;
+    gap: 1.75rem;
 }
 .partner { display: flex; align-items: center; gap: 1rem; }
-.partner-logo { width: 3.5rem; height: 3.5rem; }
-.partner-name { display: block; font-weight: 700; color: var(--on-dark); }
+.partner-logo { flex-shrink: 0; width: 4rem; height: 4rem; object-fit: contain; }
+/* The wordmark: its own width, shrinking with the column on phones. */
+.partner-logo--wordmark { flex-shrink: 1; width: 26rem; max-width: 100%; height: auto; }
+.partner-name { display: block; font-weight: 700; color: var(--ink); }
 .partner-full { display: block; font-size: .875rem; }
 
 .footer-base {
+    background: var(--leaf-night);
+    color: var(--on-dark-soft);
+    font-size: .8125rem;
+}
+.footer-base a { color: var(--on-dark); }
+.footer-base-row {
     display: flex;
     flex-wrap: wrap;
     gap: .5rem 1.75rem;
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--hairline-dark);
-    font-size: .8125rem;
+    padding-block: 1.25rem;
 }
 </style>

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="UPLB logo placeholder">
-  <!-- PLACEHOLDER: replace this file with the official UPLB logo (same file name). -->
-  <rect x="2" y="2" width="116" height="116" rx="14" fill="#FFFDF8" stroke="#7D5A0B" stroke-width="2" stroke-dasharray="6 5"/>
-  <text x="60" y="60" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#14231A">UPLB</text>
-  <text x="60" y="80" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2" fill="#7D5A0B">PLACEHOLDER</text>
-</svg>

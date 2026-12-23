@@ -21,22 +21,31 @@ export const brandLogo = {
     height: 240,
 };
 
-// Partner logos are placeholders until the official files are supplied
-// (see public/images/logos/README.md). Swap a file, keep its name.
+// The partners' official logos, trimmed to their edges. width and height are the
+// file's own pixels. A `wordmark` logo spells out the partner's full name itself, so
+// the footer shows it on its own, with `full` as its alt text; the others sit
+// beside their name.
 export const partners = [
     {
         name: 'DOST Region IX',
         full: 'Department of Science and Technology, Zamboanga Peninsula',
-        logo: '/images/logos/dost-region-ix.svg',
+        logo: '/images/logos/dost-region-ix.png',
+        width: 1138,
+        height: 145,
+        wordmark: true,
     },
     {
         name: 'DOST-PCAARRD',
         full: 'Philippine Council for Agriculture, Aquatic and Natural Resources Research and Development',
-        logo: '/images/logos/dost-pcaarrd.svg',
+        logo: '/images/logos/dost-pcaarrd.png',
+        width: 192,
+        height: 192,
     },
     {
         name: 'UPLB',
         full: 'University of the Philippines Los Baños',
-        logo: '/images/logos/uplb.svg',
+        logo: '/images/logos/uplb.png',
+        width: 192,
+        height: 192,
     },
 ];

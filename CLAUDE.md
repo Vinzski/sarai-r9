@@ -55,7 +55,7 @@ resources/
   views/
     app.blade.php  # Inertia root: CDN links, server-rendered title/description/Open Graph tags
 
-public/images/logos/   # sarai.png (official) + PLACEHOLDER partner logos; README.md lists what to supply
+public/images/logos/   # official logos: sarai.png + the three partners; README.md lists them
 public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.png), used in the crop ring
 ```
 
@@ -134,9 +134,14 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   (global rule at the end of `tokens.css`).
 - **Logos** — never recreate or redraw an official logo. `sarai.png` (Project SARAI
   CeNTRO Zamboanga Peninsula) is the official file and the site's main logo: navbar
-  and footer, via `brandLogo` in `data/site.js`. On the dark footer it sits on a light
-  tile, since its dark green line would vanish there. The partner logos are still
-  marked placeholders.
+  and footer, via `brandLogo` in `data/site.js`. The partner logos (footer, `partners`
+  in `data/site.js`) are official files too. One marked `wordmark` spells out its
+  full name, so it stands alone with that name as its alt text; the others sit
+  beside their name with `alt=""`.
+- **Footer** — light (`--paper`) so every logo shows as designed, straight on the
+  page with no tiles; their black and dark-green parts would vanish on a dark ground,
+  and recolouring them is not allowed. Only the base strip (copyright, map credit) is
+  dark.
 - **Crop icons** — SARAI's own illustrations, listed in `CROPS` in `Pages/Home.vue`.
   All nine were cut from their 975 px canvases with the **same** square
   (x 80, y 112, 846 px) and saved at 320 px, so their sizes relative to each other stay
