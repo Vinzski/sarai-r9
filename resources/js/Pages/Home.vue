@@ -5,8 +5,18 @@ import HubList from '@/Components/Hubs/HubList.vue';
 import HubMap from '@/Components/Hubs/HubMap.vue';
 import ContourLines from '@/Components/Motifs/ContourLines.vue';
 import CropRows from '@/Components/Motifs/CropRows.vue';
-import FieldTile from '@/Components/Motifs/FieldTile.vue';
 import { searchHubs } from '@/Shared/hubs.js';
+
+// Lady SARAI, the program's character, trimmed from the original artwork and saved
+// in three widths (public/images/lady-sarai/). The browser picks one from `sizes`.
+const LADY_SARAI = {
+    src: '/images/lady-sarai/lady-sarai-660.webp',
+    srcset: [440, 660, 880].map((w) => `/images/lady-sarai/lady-sarai-${w}.webp ${w}w`).join(', '),
+    sizes: '(min-width: 768px) min(26rem, 36vw), 15rem',
+    width: 880,
+    height: 1409,
+    alt: 'Lady SARAI, a farmer in a straw hat, carrying a tray of rice, corn, coconut, banana, cacao, sugarcane and tomatoes, and a basket of fish and crabs',
+};
 
 // The acronym, letter by letter.
 const ACRONYM = [
@@ -86,7 +96,7 @@ const HELPS = [
 const SEARCH_FROM = 7;
 
 export default {
-    components: { ContourLines, CropRows, FieldTile, HubList, HubMap },
+    components: { ContourLines, CropRows, HubList, HubMap },
 
     data() {
         return {
@@ -97,6 +107,7 @@ export default {
             tools: TOOLS,
             crops: CROPS,
             helps: HELPS,
+            lady: LADY_SARAI,
             saraiUrl: SARAI_URL,
         };
     },
@@ -146,8 +157,10 @@ export default {
                 </div>
             </div>
 
+            <!-- Lady SARAI stands in the crop rows below (see .hero-art). -->
             <div class="hero-art hero-rise">
-                <FieldTile :hub="hubs[0]" />
+                <img class="hero-lady" :src="lady.src" :srcset="lady.srcset" :sizes="lady.sizes"
+                     :width="lady.width" :height="lady.height" :alt="lady.alt" fetchpriority="high">
             </div>
         </div>
 
@@ -294,6 +307,9 @@ export default {
    1 · Hero
    ========================================================================== */
 .hero {
+    /* The crop rows at the foot of the hero; Lady SARAI stands in them. */
+    --rows-gap: clamp(3rem, 6vw, 5rem);
+    --rows-h: clamp(4.5rem, 9vw, 8rem);
     position: relative;
     overflow: hidden;
     padding-top: clamp(3rem, 7vw, 6rem);
@@ -334,10 +350,32 @@ export default {
     margin-bottom: 2rem;
 }
 .hero-cta { --bs-btn-padding-x: 1.6rem; --bs-btn-padding-y: .9rem; }
-.hero-art { max-width: 30rem; justify-self: end; width: 100%; }
+/* Her feet reach about 60% of the way into the crop rows. */
+.hero-art {
+    position: relative;
+    z-index: 1;
+    align-self: end;
+    justify-self: end;
+    width: 100%;
+    max-width: 26rem;
+    margin-bottom: calc(-1 * (var(--rows-gap) + var(--rows-h) * .6));
+}
+.hero-lady { display: block; width: 100%; height: auto; }
+/* A soft shadow on the ground under her feet. */
+.hero-art::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 10%;
+    width: 54%;
+    bottom: -1.5%;
+    height: 4%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(20, 35, 26, .24), rgba(20, 35, 26, 0));
+}
 .hero-rows {
-    height: clamp(4.5rem, 9vw, 8rem);
-    margin-top: clamp(3rem, 6vw, 5rem);
+    height: var(--rows-h);
+    margin-top: var(--rows-gap);
     color: var(--leaf);
     opacity: .28;
 }
@@ -354,8 +392,12 @@ export default {
 }
 
 @media (max-width: 991.98px) {
+    .hero-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+}
+/* Phones: one column, Lady SARAI under the text at the right, still in the rows. */
+@media (max-width: 767.98px) {
     .hero-grid { grid-template-columns: 1fr; }
-    .hero-art { justify-self: start; max-width: 26rem; }
+    .hero-art { max-width: 15rem; }
 }
 
 /* =============================================================================

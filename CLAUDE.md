@@ -43,7 +43,7 @@ resources/
       site.js      # navbar section links, footer partners, logo paths, sarai.ph link
     Components/
       Hubs/        # HubMap.vue (Leaflet), HubList.vue (searchable list)
-      Motifs/      # decorative SVG: ContourLines, CropRows, FieldTile (hero)
+      Motifs/      # decorative SVG: ContourLines, CropRows
     Pages/
       Home.vue         # landing page
       Hubs/Index.vue   # full-height map + searchable list
@@ -141,6 +141,11 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   (x 80, y 112, 846 px) and saved at 320 px, so their sizes relative to each other stay
   as drawn. Cut a new or replacement icon the same way. They are decorative
   (`alt=""`): the crop's name is printed next to each one.
+- **Lady SARAI** — the hero illustration (`LADY_SARAI` in `Pages/Home.vue`). The original
+  (6627 × 9921, 20 MB) is not in the repo: it was trimmed to its edges and saved as
+  WebP at 440, 660 and 880 px wide in `public/images/lady-sarai/`, served by
+  `srcset`/`sizes`. She stands in the hero's crop rows: `.hero-art` has a negative
+  bottom margin built from `--rows-gap` and `--rows-h`, so change those together.
 - **Navbar height** — the bar is exactly `--nav-h` (4.75rem) tall; the `/hubs` map
   height and `scroll-padding-top` use it. Change the token, not the bar.
 
