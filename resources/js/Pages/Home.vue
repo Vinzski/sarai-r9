@@ -211,7 +211,8 @@ export default {
                     <p class="eyebrow">Find a hub</p>
                     <h2 id="find-title" class="section-title">Find a SARAI Hub</h2>
                     <p class="section-lead mb-0">
-                        A SARAI Hub is your local contact for SARAI tools, advisories and training in Region IX.
+                        A SARAI Hub is your local contact for SARAI tools, advisories and training. There is one
+                        in every DOST region; Region IX's is at the DOST regional office in Zamboanga City.
                     </p>
                 </div>
                 <a :href="route('hubs')" class="arrow-link find-full">
@@ -285,7 +286,7 @@ export default {
             </ol>
 
             <div class="helps-cta">
-                <p class="helps-cta-text">See where the hub is and how to get there.</p>
+                <p class="helps-cta-text">See where the hubs are and how to get there.</p>
                 <a :href="route('hubs')" class="btn btn-gold">
                     <i class="ri-map-2-line" aria-hidden="true"></i>Open the hub map
                 </a>

@@ -105,6 +105,11 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   an error dialog. A normal page load works the same locally and live.
 - **Content** — plain English for farmers and LGU staff. Never invent statistics,
   testimonials, quotes, partners, contacts, hours or photos.
+- **Hubs** — one per DOST region (16), from SARAI CeNTRO's Regional Hub Database
+  (the spreadsheet is kept out of git in `storage/app/private/`). Region IX first.
+  Publish only a hub's or office's own email and phone: the spreadsheet also holds
+  staff members' personal emails and mobile numbers, which never go on the site.
+  `status` is null (no badge) until someone confirms one.
 
 ## The hub map (`HubMap.vue`)
 
@@ -127,7 +132,8 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
   the pin and opens its popup; a pin click highlights the list entry; closing the
   popup clears it. Search filters both the list and the pins (`searchHubs`).
 - **Popup** — HTML built in `popupHtml()`; every value goes through `escapeHtml`.
-  Empty fields are skipped. `headingLevel` sets the hub-name heading (3 on the
+  Empty fields are skipped; email and phone are `mailto:`/`tel:` links there (in the
+  list they sit inside the entry's button, so they stay text). `headingLevel` sets the hub-name heading (3 on the
   landing page, 2 on `/hubs`). Its width is fixed by `popupWidths()` (300 px, less
   on a narrow map): Leaflet's own measuring fails because `text-wrap` on `p` and
   headings overrides its `white-space: nowrap`. Opening a popup pans it clear of the

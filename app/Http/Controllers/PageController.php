@@ -31,8 +31,8 @@ class PageController extends Controller
             'meta' => [
                 'tab' => 'Hub map — SARAI',
                 'title' => 'SARAI Hub map',
-                'description' => 'Where to find the SARAI Hubs of DOST Region IX in Zamboanga Peninsula, '
-                    .'with addresses and directions.',
+                'description' => 'Where to find the SARAI Hub in every DOST region of the Philippines, '
+                    .'with addresses, contacts and directions.',
             ],
         ]);
     }

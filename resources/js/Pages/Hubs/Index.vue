@@ -33,10 +33,11 @@ export default {
 <template>
     <div class="hubs-page">
         <header class="hubs-head">
-            <p class="eyebrow">Region IX · Zamboanga Peninsula</p>
+            <p class="eyebrow">Across the Philippines</p>
             <h1 class="hubs-title">SARAI Hub map</h1>
             <p class="hubs-lead">
-                Pick a hub to see it on the map, then get directions from where you are.
+                There is a SARAI Hub in every DOST region. Pick one to see it on the map, then get
+                directions from where you are.
             </p>
         </header>
 
