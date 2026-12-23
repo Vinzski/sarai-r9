@@ -349,10 +349,10 @@ export default {
         <div class="hub-map-views" role="group" aria-label="Map view">
             <!-- "View" drops on narrow screens so both buttons fit on one row. -->
             <button type="button" class="map-chip" aria-label="View Philippines" :disabled="state !== 'ready'" @click="showPhilippines">
-                <i class="ri-earth-line" aria-hidden="true"></i><span class="map-chip-verb">View </span>Philippines
+                <i class="ri-earth-line" aria-hidden="true"></i><span><span class="map-chip-verb">View </span>Philippines</span>
             </button>
             <button type="button" class="map-chip" aria-label="View Region IX" :disabled="state !== 'ready'" @click="showRegion">
-                <i class="ri-focus-3-line" aria-hidden="true"></i><span class="map-chip-verb">View </span>Region IX
+                <i class="ri-focus-3-line" aria-hidden="true"></i><span><span class="map-chip-verb">View </span>Region IX</span>
             </button>
         </div>
 
