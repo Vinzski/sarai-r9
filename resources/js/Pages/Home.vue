@@ -214,9 +214,9 @@ export default {
                         A SARAI Hub is your local contact for SARAI tools, advisories and training in Region IX.
                     </p>
                 </div>
-                <Link :href="route('hubs')" class="arrow-link find-full">
+                <a :href="route('hubs')" class="arrow-link find-full">
                     Open the full hub map<i class="ri-arrow-right-line" aria-hidden="true"></i>
-                </Link>
+                </a>
             </div>
 
             <div class="find-body">
@@ -286,9 +286,9 @@ export default {
 
             <div class="helps-cta">
                 <p class="helps-cta-text">See where the hub is and how to get there.</p>
-                <Link :href="route('hubs')" class="btn btn-gold">
+                <a :href="route('hubs')" class="btn btn-gold">
                     <i class="ri-map-2-line" aria-hidden="true"></i>Open the hub map
-                </Link>
+                </a>
             </div>
         </div>
     </section>

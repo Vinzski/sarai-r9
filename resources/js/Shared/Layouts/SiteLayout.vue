@@ -27,17 +27,19 @@ export default {
         },
     },
 
-    watch: {
-        '$page.url'() {
-            this.navOpen = false;
-        },
+    mounted() {
+        // Opened at a section (/#crops, e.g. from the map page's menu): the browser jumps
+        // there before the self-hosted fonts load, and the text reflows under it. Jump
+        // again once they have, so the section lands just below the navbar.
+        const id = decodeURIComponent(window.location.hash.slice(1));
+        if (!id) return;
+        document.fonts.ready.then(() => requestAnimationFrame(() => {
+            document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+        }));
     },
 
     methods: {
-        // On the landing page a section link only scrolls; elsewhere it visits the page first.
-        sectionLinkTag() {
-            return this.onHome ? 'a' : 'Link';
-        },
+        // On the landing page a section link only scrolls; elsewhere it loads the page first.
         sectionHref(id) {
             return this.onHome ? `#${id}` : `${route('home')}#${id}`;
         },
@@ -55,10 +57,10 @@ export default {
     <!-- The header is the banner landmark; BNavbar renders the <nav> inside it. -->
     <header class="sticky-top">
         <BNavbar toggleable="lg" container="xl" class="site-nav" aria-label="Main">
-            <Link :href="route('home')" class="navbar-brand site-brand">
+            <a :href="route('home')" class="navbar-brand site-brand">
                 <img class="site-brand-logo" :src="brandLogo.src" :alt="brandLogo.alt"
                      :width="brandLogo.width" :height="brandLogo.height" fetchpriority="high">
-            </Link>
+            </a>
 
             <button type="button" class="navbar-toggler site-nav-toggle" aria-controls="site-nav-links"
                     :aria-expanded="navOpen ? 'true' : 'false'" @click="navOpen = !navOpen">
@@ -69,15 +71,14 @@ export default {
             <BCollapse id="site-nav-links" v-model="navOpen" is-nav>
                 <ul class="navbar-nav ms-lg-auto align-items-lg-center gap-lg-1">
                     <li v-for="link in sectionLinks" :key="link.id" class="nav-item">
-                        <component :is="sectionLinkTag()" class="nav-link" :href="sectionHref(link.id)"
-                                   @click="navOpen = false">
+                        <a class="nav-link" :href="sectionHref(link.id)" @click="navOpen = false">
                             {{ link.label }}
-                        </component>
+                        </a>
                     </li>
                     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                        <Link :href="route('hubs')" class="btn btn-primary btn-sm" :aria-current="onHubs ? 'page' : null">
+                        <a :href="route('hubs')" class="btn btn-primary btn-sm" :aria-current="onHubs ? 'page' : null">
                             <i class="ri-map-pin-2-line" aria-hidden="true"></i>Hub map
-                        </Link>
+                        </a>
                     </li>
                 </ul>
             </BCollapse>
@@ -134,7 +135,7 @@ export default {
             <div class="container-xl footer-base-row">
                 <span>© {{ year }} DOST Region IX</span>
                 <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
-                <Link :href="route('hubs')">Hub map</Link>
+                <a :href="route('hubs')">Hub map</a>
             </div>
         </div>
     </footer>

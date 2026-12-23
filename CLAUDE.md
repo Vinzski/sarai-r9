@@ -83,12 +83,17 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
 - **No inline styles** except one-off values that cannot be expressed otherwise
   (e.g. each crop's `--cos`/`--sin` place on the ring, set every frame in `CropOrbit.vue`).
 - **Layouts** — default layout is `SiteLayout` (applied automatically in `app.js`).
-- **Components** — `Link`, `Head`, `BNavbar` and `BCollapse` are registered globally.
+- **Components** — `Link`, `Head`, `BNavbar` and `BCollapse` are registered globally
+  (`Link` stays registered but is not used between pages: see below).
   Unlike RPMOne, NOT every BootstrapVueNext component is: registering all of them
   added ~600 kB to a public page's first load. When a page needs another one,
   add it to the list in `app.js`.
 - **Routing** — always use the `route()` Ziggy helper. Landing-page section links
-  are plain `#id` anchors on `/` and `Link`s to `route('home') + '#id'` elsewhere.
+  are plain `#id` anchors on `/` and `route('home') + '#id'` elsewhere.
+- **Links between pages are plain `<a>`, never Inertia's `Link`.** The live site is
+  static files on Netlify (`php artisan site:export`), and a static host cannot
+  answer Inertia's page requests: a `Link` there would open the next page's HTML in
+  an error dialog. A normal page load works the same locally and live.
 - **Content** — plain English for farmers and LGU staff. Never invent statistics,
   testimonials, quotes, partners, contacts, hours or photos.
 
