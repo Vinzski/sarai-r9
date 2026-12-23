@@ -32,7 +32,6 @@ export default {
         this.raf = null;
         this.last = 0;
         this.inView = false;
-        this.hovering = false;
         this.observer = null;
         this.reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     },
@@ -62,15 +61,8 @@ export default {
             if (el) this.els[i] = el;
         },
 
-        // A mouse resting on the ring holds it still; touch has the Pause button.
-        hover(event, on) {
-            if (event.pointerType !== 'mouse') return;
-            this.hovering = on;
-            this.sync();
-        },
-
         sync() {
-            const run = this.inView && !this.paused && !this.hovering && !this.reduceMotion;
+            const run = this.inView && !this.paused && !this.reduceMotion;
             if (run) this.start();
             else this.stop();
         },
@@ -117,7 +109,7 @@ export default {
 
 <template>
     <div class="orbit-frame">
-        <div ref="stage" class="orbit" @pointerenter="hover($event, true)" @pointerleave="hover($event, false)">
+        <div ref="stage" class="orbit">
             <!-- Same files as the hero, so nothing new to download. Decorative here:
                  the hero image already describes her. -->
             <img class="orbit-lady" :src="lady.src" :srcset="lady.srcset"
@@ -136,7 +128,8 @@ export default {
             </ul>
         </div>
 
-        <!-- Moving content needs a way to stop it (WCAG 2.2.2); hover alone misses touch. -->
+        <!-- Moving content needs a way to stop it (WCAG 2.2.2). This button is the only
+             one: hovering does not pause the ring. -->
         <button type="button" class="orbit-toggle" @click="paused = !paused">
             <i :class="paused ? 'ri-play-fill' : 'ri-pause-fill'" aria-hidden="true"></i>
             {{ paused ? 'Play' : 'Pause' }}<span class="visually-hidden"> the turning crops</span>

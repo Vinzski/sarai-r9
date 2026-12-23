@@ -165,7 +165,7 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
     above a near one, and a name below would vanish under it. Tablets and phones get
     a steeper tilt so the big tokens clear each other. Check after changing sizes,
     tilt or float: no name or icon may hide behind another crop.
-  - It pauses while a mouse rests on it and with the Pause button (WCAG 2.2.2), and
+  - Only the Pause button stops it (WCAG 2.2.2); hovering does not, by request. It
     stands still under `prefers-reduced-motion`, where the button hides. Her image
     there is decorative (`alt=""`); the hero describes her.
 - **Navbar height** — the bar is exactly `--nav-h` (4.75rem) tall; the `/hubs` map
