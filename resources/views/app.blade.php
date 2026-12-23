@@ -1,8 +1,10 @@
 @php
-    // Each page's title and description come from its controller as the `meta`
+    // Each page's titles and description come from its controller as the `meta`
     // prop, so crawlers and link previews get them without running JavaScript.
+    // `tab` is the short browser-tab title; `title` the fuller one for previews.
     $siteName    = config('app.name');
     $meta        = $page['props']['meta'] ?? [];
+    $tab         = filled($meta['tab'] ?? null) ? $meta['tab'] : $siteName;
     $title       = filled($meta['title'] ?? null) ? $meta['title'].' — '.$siteName : $siteName;
     $description = $meta['description'] ?? '';
     $url         = url()->current();
@@ -14,7 +16,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title inertia>{{ $title }}</title>
+    <title inertia>{{ $tab }}</title>
     {{-- data-inertia lets SiteLayout's <Head> replace it when the visitor moves between pages --}}
     <meta name="description" content="{{ $description }}" data-inertia="description">
     <link rel="canonical" href="{{ $url }}">
@@ -36,7 +38,9 @@
     <meta name="twitter:title" content="{{ $title }}">
     <meta name="twitter:description" content="{{ $description }}">
 
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    {{-- The round emblem from the official SARAI CeNTRO logo, cut from the original file. --}}
+    <link rel="icon" href="{{ asset('favicon.png') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
     {{-- Bootstrap, BootstrapVueNext and Remix Icon load from CDN — do not add them to npm.
          Keep the bootstrap-vue-next version in step with package-lock.json. --}}

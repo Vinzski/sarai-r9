@@ -15,7 +15,7 @@ export default {
     },
 
     computed: {
-        // Title and description from the page's controller (PageController).
+        // Tab title and description from the page's controller (PageController).
         meta() {
             return this.$page.props.meta ?? {};
         },
@@ -46,7 +46,7 @@ export default {
 </script>
 
 <template>
-    <Head :title="meta.title">
+    <Head :title="meta.tab">
         <meta head-key="description" name="description" :content="meta.description">
     </Head>
 

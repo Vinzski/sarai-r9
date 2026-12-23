@@ -10,11 +10,8 @@ import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import SiteLayout from '@/Shared/Layouts/SiteLayout.vue';
 
-const appName = import.meta.env.VITE_APP_NAME || 'SARAI Region IX';
-
 createInertiaApp({
-    // Keep in step with the <title> rule in resources/views/app.blade.php.
-    title: (title) => (title ? `${title} — ${appName}` : appName),
+    // No title callback: each page's controller sends its whole tab title (meta.tab).
     resolve: (name) => {
         const page = resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'));
         page.then((module) => { if (module.default.layout === undefined) module.default.layout = SiteLayout; });

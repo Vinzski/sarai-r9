@@ -64,11 +64,15 @@ public/images/crops/   # SARAI's nine priority-crop icons (rice.png … tomato.p
 ## PHP / Laravel conventions
 
 - **Routes** — named routes only (`route('hubs')`), thin: each points at a `PageController` method.
-- **Page meta** — each controller method passes `meta` (`title`, `description`) as a prop.
+- **Page meta** — each controller method passes `meta` (`tab`, `title`, `description`) as a prop.
   `app.blade.php` prints it for crawlers and link previews (title, description,
   canonical, Open Graph, Twitter); `SiteLayout`'s `<Head>` keeps title and description
-  current as the visitor moves between pages. The full title is `"{title} — {APP_NAME}"`
-  in both places — change one, change both.
+  current as the visitor moves between pages. `meta.tab` is the whole browser-tab title
+  ("SARAI", "Hub map — SARAI"); `meta.title` is the fuller title link previews show,
+  as `"{title} — {APP_NAME}"`.
+- **Tab icon** — `public/favicon.png` (96 px) and `apple-touch-icon.png` (180 px, on
+  paper): the round emblem cut from the official SARAI CeNTRO logo along its circle,
+  not redrawn.
 - **og:image** — printed only when `public/images/og-image.png` (1200 × 630) exists.
 - No `dd()`, `var_dump()`, or debug calls in committed code.
 

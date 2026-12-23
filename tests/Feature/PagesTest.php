@@ -25,17 +25,17 @@ it('renders the hub map page', function () {
             ->has('meta.description'));
 });
 
-it("prints each page's title, description and Open Graph tags for crawlers", function (string $route, string $title) {
+it("prints each page's tab title, description and Open Graph tags for crawlers", function (string $route, string $tab, string $title) {
     $full = e("{$title} — SARAI Region IX");
 
     $this->get(route($route))
-        ->assertSee("<title inertia>{$full}</title>", false)
+        ->assertSee('<title inertia>'.e($tab).'</title>', false)
         ->assertSee('<meta name="description" content="', false)
         ->assertSee("<meta property=\"og:title\" content=\"{$full}\">", false)
         ->assertSee('<meta property="og:url" content="'.route($route).'">', false);
 })->with([
-    'landing page' => ['home', 'Smarter farming in Zamboanga Peninsula'],
-    'hub map' => ['hubs', 'SARAI Hub map'],
+    'landing page' => ['home', 'SARAI', 'Smarter farming in Zamboanga Peninsula'],
+    'hub map' => ['hubs', 'Hub map — SARAI', 'SARAI Hub map'],
 ]);
 
 it('renders without a database', function () {
